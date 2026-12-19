@@ -2,11 +2,18 @@
   <img src="assets/promo/hero-banner.jpg" alt="KursorAI — Real-Time Voice & Vision Desktop Agent for Windows" width="100%" />
 </p>
 
-<h1 align="center">KursorAI</h1>
+<h1 align="center">Stop clicking around. Just tell Windows what to do.</h1>
 
 <p align="center">
-  <strong>Control Windows at the speed of voice.</strong><br />
-  An open-source, real-time desktop assistant powered by <strong>Gemini 4 Live</strong> (<code>gemini-4-live</code>), bring-your-own API key, and pure Win32 <code>SendInput</code>.
+  <strong>KursorAI</strong> is an open-source, real-time voice &amp; vision desktop assistant for Windows powered by <strong>Gemini 4 Live</strong> (<code>gemini-4-live</code>), bring-your-own API key (BYOK), and pure Win32 <code>SendInput</code>.
+</p>
+
+<p align="center">
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.0.0 for Windows" height="52" /></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/tag/v1.0.0"><img src="assets/promo/btn-wheel.svg" alt="Install via Wheel" height="52" /></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/root-subhan-dev/kursor-ai"><img src="assets/promo/btn-star.svg" alt="Star on GitHub" height="52" /></a>
 </p>
 
 <p align="center">
@@ -15,20 +22,69 @@
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0F172A?style=for-the-badge&logo=windows&logoColor=FB7185" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Python-3.11%2B-0F172A?style=for-the-badge&logo=python&logoColor=FB7185" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/Gemini-4%20Live-BE123C?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 4 Live" />
-  <img src="https://img.shields.io/badge/API%20Key-BYOK-1E1B24?style=for-the-badge&logo=keycdn&logoColor=FB7185" alt="Bring Your Own Key" />
   <a href="https://github.com/root-subhan-dev/kursor-ai/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/root-subhan-dev/kursor-ai/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How It Works</a> &nbsp;·&nbsp;
+  <img src="assets/promo/stats-strip.svg" alt="60 FPS Spiral Intro & HUD · 0 Cost Open Source MIT BYOK · 47/47 Windows CI Tests Green · F9 Stop Instant Cursor Restore" width="100%" />
+</p>
+
+<p align="center">
+  <a href="#why-kursorai">Why KursorAI</a> &nbsp;·&nbsp;
+  <a href="#try-saying-this">Try Saying This</a> &nbsp;·&nbsp;
   <a href="#visual-showcase">Showcase</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
-  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
-  <a href="#releases--packages">Releases</a> &nbsp;·&nbsp;
-  <a href="#gui-settings--cli-flags">GUI &amp; CLI Flags</a> &nbsp;·&nbsp;
-  <a href="#privacy--security">Privacy</a>
+  <a href="#quick-start">60-Second Setup</a> &nbsp;·&nbsp;
+  <a href="#releases--packages">Downloads</a> &nbsp;·&nbsp;
+  <a href="#gui-settings--cli-flags">GUI Settings</a>
 </p>
+
+<p align="center">
+  <img src="assets/promo/divider.svg" alt="" width="100%" />
+</p>
+
+<h2 id="why-kursorai" align="center">Why KursorAI?</h2>
+
+| | Doing It Manually | Typical Screenshot Bots | **KursorAI** |
+| :--- | :--- | :--- | :--- |
+| **Speed & Feel** | Click-by-click, app-by-app | Slow, robotic, clunky terminal | **Real-time voice + floating crimson HUD + 60 FPS intro** |
+| **Dual Monitors** | Dragging across screens | Misclicks on mixed resolutions | **Composite `MonitorTile` mapping + cross-monitor fallback** |
+| **Heavy Coding Tasks** | Switch apps & copy-paste | Fails on long scripts | **Auto-delegates to `gemini-4-hydrogen` / `gemini-3.8-flash`** |
+| **Price & Privacy** | — | Subscriptions & cloud proxies | **Free MIT open source · BYO API key · Zero telemetry** |
+| **Safety** | — | Leaves cursor/apps messy on crash | **`F9` instant stop + Win32 `WaitForSingleObject` cursor restore** |
+
+<p align="center">
+  <img src="assets/promo/divider.svg" alt="" width="100%" />
+</p>
+
+<h2 id="try-saying-this" align="center">Try Saying This Once You Install It</h2>
+
+<table>
+  <tr>
+    <td width="50%">
+      <strong>Browser &amp; Research</strong><br />
+      <code>"Open a new tab in Chrome and search the latest AI news."</code><br />
+      <sub>Focuses your existing Chrome window instead of opening duplicate copies.</sub>
+    </td>
+    <td width="50%">
+      <strong>Dual-Monitor Precision</strong><br />
+      <code>"Click the Log On button on my second monitor."</code><br />
+      <sub>Maps asymmetric screen bounds cleanly with zero coordinate drift.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <strong>SAP GUI &amp; Forms</strong><br />
+      <code>"Open FBL5N in SAP and fill the company code and date fields."</code><br />
+      <sub>Uses <code>Ctrl+/</code> T-codes + sequential <code>fill_form</code> — never dumps everything in one box.</sub>
+    </td>
+    <td width="50%">
+      <strong>Heavy Scripting Delegation</strong><br />
+      <code>"Write a clean Python automation script and paste it in Notepad."</code><br />
+      <sub>Hands off to Hydrogen/Flash with automatic failover and pastes straight into your editor.</sub>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   <img src="assets/promo/divider.svg" alt="" width="100%" />
@@ -78,6 +134,7 @@
 | Capability | What It Does |
 | :--- | :--- |
 | **Crimson Glass Floating HUD** | Draggable top-center pill bar, ambient click-through screen-edge glow, expandable live transcript drawer, system tray menu, and a dark-glass first-run API key dialog. |
+| **In-App Settings & Flags (`⚙`)** | Customize every CLI flag, model, voice, FPS, JPEG quality, STT, cursor skin, and safety guard right inside the GUI — with **Save & Restart** and **Reset Defaults**. |
 | **Pure Win32 Input Engine** | Direct `SendInput` backend (`win32_input.py`) with `click_element`, `click_at_cursor`, `type_in_element` (`clear_first`), `fill_form`, `scroll_screen`, `move_mouse`, `drag_mouse`, `press_key`, and `press_hotkey`. |
 | **App Discovery & Shielding** | `open_app` / `close_app` discovers Windows Start Menu `.lnk` shortcuts automatically while protecting KursorAI's own HUD from accidental clicks or closes. |
 | **Browser Automation** | `browser_task` supports `new_tab_search`, `new_tab`, `open_url`, `close_tab`, and `focus` on your already-open browser window without spawning duplicate instances. |
@@ -107,16 +164,21 @@ flowchart LR
   <img src="assets/promo/divider.svg" alt="" width="100%" />
 </p>
 
-<h2 id="quick-start" align="center">Quick Start (Bring Your Own API Key)</h2>
+<h2 id="quick-start" align="center">Up &amp; Running in 60 Seconds</h2>
 
-> **100% Open Source & BYOK** — No API keys, tokens, or personal data are bundled in this repo. Grab your own free/paid key from **[Google AI Studio](https://aistudio.google.com/apikey)** and paste it into `.env` (or the first-run setup dialog).
+> **100% Free &amp; Open Source (BYOK)** — Grab your own API key from **[Google AI Studio](https://aistudio.google.com/apikey)**. No accounts, no subscriptions, no keys bundled.
 
-### Requirements
-- **Windows 10 / 11** (Win32 `SendInput`, `SystemParametersInfoW`, optional `csc.exe` for `KursorAI.exe`)
-- **Python 3.11+**
-- Microphone & speakers (or pass `--text-only` for keyboard-only mode)
+1. **Download** **[`KursorAI-v1.0.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip)** and extract it (or clone the repo below).
+2. **Install dependencies** once in PowerShell:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+3. **Double-click `KursorAI.exe`** (or `KursorAI.bat`) → paste your `GEMINI_API_KEY` in the dark-glass setup dialog → **start talking!**
 
-### Install & Setup
+<details>
+<summary><strong>Or clone from source via Git</strong></summary>
 
 ```powershell
 git clone https://github.com/root-subhan-dev/kursor-ai.git
@@ -127,16 +189,11 @@ python -m venv .venv
 pip install -r requirements.txt
 
 copy .env.example .env
-# Open .env and paste your GEMINI_API_KEY
+# Add your GEMINI_API_KEY in .env (or enter it in the first-run GUI dialog)
+.\KursorAI.bat
 ```
 
-### Launch Options
-
-| Mode | Command / Action | Best For |
-| :--- | :--- | :--- |
-| **Desktop App** *(no console)* | Double-click **`KursorAI.bat`** (or `.\.venv\Scripts\pythonw.exe launch_app.pyw`) | Daily voice & HUD use |
-| **Taskbar-Pinnable EXE** | Run **`build_exe.bat`** → launch **`KursorAI.exe`** | Pinning cleanly to the Windows taskbar |
-| **Console / CLI Mode** | Run **`run.bat`** (or `.\.venv\Scripts\python.exe main.py`) | Flags, debugging & `--text-only` |
+</details>
 
 <p align="center">
   <img src="assets/promo/divider.svg" alt="" width="100%" />
@@ -144,18 +201,18 @@ copy .env.example .env
 
 <h2 id="releases--packages" align="center">Releases &amp; Packages</h2>
 
-Download ready-to-use artifacts directly from **[GitHub Releases (`v1.0.0`)](https://github.com/root-subhan-dev/kursor-ai/releases/latest)**:
+Download verified artifacts directly from **[GitHub Releases (`v1.0.0`)](https://github.com/root-subhan-dev/kursor-ai/releases/latest)**:
 
 | Package / Artifact | Description |
 | :--- | :--- |
-| **`KursorAI-v1.0.0-windows.zip`** | Clean Windows bundle with `KursorAI.exe`, launchers, source & assets (zero secrets) |
-| **`KursorAI.exe`** | Taskbar-pinnable windowless launcher (compiled from `assets/KursorAILauncher.cs`) |
-| **`kursorai-1.0.0-py3-none-any.whl`** | Installable Python wheel (`pip install` directly!) |
-| **`kursorai-1.0.0.tar.gz`** | Python source distribution (PEP 621 / `pyproject.toml`) |
-| **`SHA256SUMS.txt`** | SHA-256 verification checksums for every release artifact |
+| **[`KursorAI-v1.0.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip)** | Clean Windows bundle with `KursorAI.exe`, launchers, source & assets (zero secrets) |
+| **[`KursorAI.exe`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI.exe)** | Taskbar-pinnable windowless launcher (compiled from `assets/KursorAILauncher.cs`) |
+| **[`kursorai-1.0.0-py3-none-any.whl`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl)** | Installable Python wheel (`pip install` directly!) |
+| **[`kursorai-1.0.0.tar.gz`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0.tar.gz)** | Python source distribution (PEP 621 / `pyproject.toml`) |
+| **[`SHA256SUMS.txt`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/SHA256SUMS.txt)** | SHA-256 verification checksums for every release artifact |
 
 ```powershell
-# Install directly from the GitHub Release wheel (or download the Windows ZIP):
+# Install directly from the GitHub Release wheel:
 pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl
 ```
 
@@ -193,6 +250,7 @@ Every runtime flag can be customized **directly inside the app** — click the *
 ### Running Tests
 
 ```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\pytest.exe -v
 ```
 
@@ -200,35 +258,36 @@ Every runtime flag can be customized **directly inside the app** — click the *
   <img src="assets/promo/divider.svg" alt="" width="100%" />
 </p>
 
-<h2 id="privacy--security" align="center">Privacy &amp; Security</h2>
+<h2 id="privacy--security" align="center">Privacy, Security &amp; Contributing</h2>
 
-- **Strictly Local Credentials:** `.env`, `logs/`, `*.log`, `.venv/`, auto-generated cursor sprites (`assets/cursor_rot/`, `assets/*.cur`, `assets/kursor_pointer_hd.png`), and compiled `*.exe` / `*.lnk` files are excluded via [`.gitignore`](.gitignore).
-- **Direct API Only:** Audio and screen frames go only to the Gemini API endpoints authorized by **your own** `GEMINI_API_KEY`.
-- **Safe Defaults:** Press **`F9`** anytime to stop actions and restore your default Windows cursor. Potentially destructive shell commands ask for confirmation when `CONFIRM_DESTRUCTIVE=true`.
-- **Never commit** your `.env` file or `logs/kursor.log` to a public repository.
+- **Strictly Local Credentials:** `.env`, `logs/`, `*.log`, `.venv/`, generated cursor sprites, and local builds are gitignored.
+- **Direct API Only:** Audio and screen frames stream solely to the Gemini API endpoints authorized by **your own** `GEMINI_API_KEY`.
+- **Instant Override:** Press **`F9`** anytime to stop actions and restore your default Windows cursor. Potentially destructive shell commands ask for confirmation when `CONFIRM_DESTRUCTIVE=true`.
+- See **[SECURITY.md](SECURITY.md)** for vulnerability reporting and **[CONTRIBUTING.md](CONTRIBUTING.md)** to help improve KursorAI!
 
 <details>
 <summary><strong>Project Structure</strong> (click to expand)</summary>
 
 ```text
 agent.py                    # Gemini 4 Live session loop, diff-throttling & tool dispatch
-config.py                   # Environment & CLI configuration dataclass
+config.py                   # Environment, .env persistence & CLI configuration dataclass
 cursor_skin.py              # Red KursorAI assets, rotated hardware cursors & crash watcher
 desktop_tools.py            # App launch, browser, SAP GUI, grounding & delegation tools
 win32_input.py              # Pure Win32 SendInput mouse/keyboard backend
 screen_audio.py             # Dual-monitor MSS capture (MonitorTile) & audio duplex
 safety.py                   # F9 stop hotkey & destructive command guard
-ui_hud.py                   # PySide6 crimson-red HUD, edge glow, spiral intro & tray
+ui_hud.py                   # PySide6 crimson-red HUD, Settings dialog, spiral intro & tray
 launch_app.pyw              # Windowless desktop entry point
-main.py                     # CLI entry point & API key setup prompt
+main.py                     # CLI entry point, API key prompt & clean restart handler
 build_exe.bat               # Compiles KursorAI.exe using built-in Windows csc.exe
 pyproject.toml              # PEP 621 package metadata for wheel/sdist builds
 .github/workflows/          # Automated Windows CI pytest & tag Release workflows
+.github/ISSUE_TEMPLATE/     # Bug report & feature request templates
 assets/KursorAILauncher.cs  # Native taskbar-pinnable EXE launcher source
 assets/kursor_logo.png      # 1444x1444 glossy crimson KursorAI emblem
 assets/kursor_app.ico       # Multi-layer Windows app icon (16..256)
-assets/promo/               # README promotional banners, showcase art & SVG divider
-tests/test_agent.py         # Unit tests covering tools, input, audio, coordinates & GUI settings
+assets/promo/               # Hero banner, showcase art, CTA buttons, stats strip & divider
+tests/test_agent.py         # 47 unit tests covering tools, input, audio, coords & GUI settings
 ```
 
 </details>
@@ -238,10 +297,17 @@ tests/test_agent.py         # Unit tests covering tools, input, audio, coordinat
 </p>
 
 <p align="center">
-  <img src="assets/kursor_logo.png" alt="KursorAI Emblem" width="76" />
+  <img src="assets/kursor_logo.png" alt="KursorAI Emblem" width="84" />
+</p>
+
+<h3 align="center">Ready to control Windows at the speed of voice?</h3>
+
+<p align="center">
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.0.0 for Windows" height="50" /></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/root-subhan-dev/kursor-ai"><img src="assets/promo/btn-star.svg" alt="Star on GitHub" height="50" /></a>
 </p>
 
 <p align="center">
-  Released under the <a href="LICENSE"><strong>MIT License</strong></a> · Built with ❤️ for the open-source community.<br />
-  If <strong>KursorAI</strong> helps you, give it a ⭐ on <a href="https://github.com/root-subhan-dev/kursor-ai">GitHub</a>!
+  Released under the <a href="LICENSE"><strong>MIT License</strong></a> · If <strong>KursorAI</strong> saves you time, drop a ⭐ and share it with a friend!
 </p>

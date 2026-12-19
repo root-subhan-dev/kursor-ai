@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="54" viewBox="0 0 220 54" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="220" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A0C12"/>
+      <stop offset="100%" stop-color="#0E070A"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="218" height="52" rx="14" fill="url(#bg3)" stroke="#F43F5E" stroke-width="1.2" stroke-opacity="0.6"/>
+  <path d="M35 17l11 6.2v12.6L35 42l-11-6.2V23.2L35 17z" stroke="#FDA4AF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 23.2l11 6.3 11-6.3M35 29.5V42" stroke="#FB7185" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="57" y="26" fill="#FFF1F2" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" letter-spacing="0.2">Install via Wheel</text>
+  <text x="57" y="40" fill="#E2A8B3" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="500" opacity="0.9">pip install kursorai (.whl)</text>
+</svg>

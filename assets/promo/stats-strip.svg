@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="104" viewBox="0 0 960 104" fill="none">
+  <defs>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="960" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18080E"/>
+      <stop offset="50%" stop-color="#220A13"/>
+      <stop offset="100%" stop-color="#14070C"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="960" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E11D48" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#FB7185" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="958" height="102" rx="18" fill="url(#cardBg)" stroke="url(#edge)" stroke-width="1.4"/>
+  <!-- Separators -->
+  <line x1="240" y1="22" x2="240" y2="82" stroke="#FB7185" stroke-opacity="0.22" stroke-width="1"/>
+  <line x1="480" y1="22" x2="480" y2="82" stroke="#FB7185" stroke-opacity="0.22" stroke-width="1"/>
+  <line x1="720" y1="22" x2="720" y2="82" stroke="#FB7185" stroke-opacity="0.22" stroke-width="1"/>
+  <!-- Col 1 -->
+  <text x="120" y="49" text-anchor="middle" fill="#FFF1F2" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800">60 FPS</text>
+  <text x="120" y="72" text-anchor="middle" fill="#FDA4AF" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4">SPIRAL INTRO &amp; HUD</text>
+  <!-- Col 2 -->
+  <text x="360" y="49" text-anchor="middle" fill="#FFF1F2" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800">0 Cost</text>
+  <text x="360" y="72" text-anchor="middle" fill="#FDA4AF" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4">OPEN SOURCE · MIT · BYOK</text>
+  <!-- Col 3 -->
+  <text x="600" y="49" text-anchor="middle" fill="#FFF1F2" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800">47 / 47</text>
+  <text x="600" y="72" text-anchor="middle" fill="#FDA4AF" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4">WINDOWS CI TESTS GREEN</text>
+  <!-- Col 4 -->
+  <text x="840" y="49" text-anchor="middle" fill="#FFF1F2" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800">F9 Stop</text>
+  <text x="840" y="72" text-anchor="middle" fill="#FDA4AF" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.4">INSTANT CURSOR RESTORE</text>
+</svg>
