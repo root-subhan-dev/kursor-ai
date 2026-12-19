@@ -1060,3 +1060,109 @@ def test_locate_ui_element_falls_back_to_other_monitor() -> None:
         res = toolkit._locate_ui_element("Log On", monitor=1)
     assert res == (400.0, 200.0, 2)
     assert mock_loc.call_count == 2
+
+
+def test_save_env_settings_and_config_flags(tmp_path: Path, monkeypatch) -> None:
+    from config import AppConfig, read_env_map, save_env_settings
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("# Keep comment\nGEMINI_API_KEY=old-key\nCUSTOM_KEEP=1\n", encoding="utf-8")
+    for k in (
+        "GEMINI_API_KEY",
+        "TEXT_ONLY",
+        "ENABLE_SCREEN",
+        "ENABLE_CURSOR_SKIN",
+        "ENABLE_HUD",
+        "PROACTIVE_VIDEO",
+        "USE_TRANSCRIBE_LIVE",
+        "SCREEN_FPS",
+        "GEMINI_THINKING_LEVEL",
+    ):
+        monkeypatch.delenv(k, raising=False)
+
+    save_env_settings(
+        {
+            "GEMINI_API_KEY": "demo-test-key",
+            "TEXT_ONLY": "true",
+            "ENABLE_SCREEN": "false",
+            "ENABLE_CURSOR_SKIN": "false",
+            "ENABLE_HUD": "true",
+            "PROACTIVE_VIDEO": "true",
+            "USE_TRANSCRIBE_LIVE": "true",
+            "SCREEN_FPS": "6.5",
+            "GEMINI_THINKING_LEVEL": "LOW",
+        },
+        env_path=env_file,
+    )
+    saved_text = env_file.read_text(encoding="utf-8")
+    assert "# Keep comment" in saved_text
+    assert "CUSTOM_KEEP=1" in saved_text
+    assert read_env_map(env_file)["GEMINI_API_KEY"] == "demo-test-key"
+
+    cfg = AppConfig.from_env()
+    assert cfg.api_key == "demo-test-key"
+    assert cfg.text_only is True
+    assert cfg.enable_screen is False
+    assert cfg.enable_cursor_skin is False
+    assert cfg.enable_hud is True
+    assert cfg.proactive_video is True
+    assert cfg.use_transcribe_live is True
+    assert cfg.screen_fps == pytest.approx(6.5)
+    assert cfg.thinking_level == "LOW"
+
+    # Explicit CLI overrides win over .env values
+    cli_cfg = AppConfig.from_env(text_only=False, enable_screen=True, screen_fps=12.0)
+    assert cli_cfg.text_only is False
+    assert cli_cfg.enable_screen is True
+    assert cli_cfg.screen_fps == pytest.approx(12.0)
+
+
+def test_settings_dialog_roundtrip_and_reset(monkeypatch) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from config import AppConfig
+    from ui_hud import KursorSettingsDialog, _ensure_qt_app
+
+    _ensure_qt_app()
+    custom_cfg = AppConfig(
+        api_key="demo-key-xyz",
+        live_model="gemini-4-live",
+        vision_model="gemini-4-hydrogen",
+        fast_brain_model="gemini-3.8-flash",
+        voice_name="Kore",
+        thinking_level="MEDIUM",
+        screen_fps=7.5,
+        screen_max_dim=1280,
+        jpeg_quality=80,
+        enable_screen=False,
+        proactive_video=True,
+        use_transcribe_live=True,
+        text_only=True,
+        enable_cursor_skin=False,
+        enable_hud=True,
+        confirm_destructive=False,
+    )
+    dlg = KursorSettingsDialog(custom_cfg)
+    env_dict = dlg.to_env_dict()
+    assert env_dict["GEMINI_API_KEY"] == "demo-key-xyz"
+    assert env_dict["GEMINI_VOICE_NAME"] == "Kore"
+    assert env_dict["GEMINI_THINKING_LEVEL"] == "MEDIUM"
+    assert env_dict["SCREEN_FPS"] == "7.5"
+    assert env_dict["SCREEN_MAX_DIM"] == "1280"
+    assert env_dict["JPEG_QUALITY"] == "80"
+    assert env_dict["ENABLE_SCREEN"] == "false"
+    assert env_dict["PROACTIVE_VIDEO"] == "true"
+    assert env_dict["USE_TRANSCRIBE_LIVE"] == "true"
+    assert env_dict["TEXT_ONLY"] == "true"
+    assert env_dict["ENABLE_CURSOR_SKIN"] == "false"
+    assert env_dict["CONFIRM_DESTRUCTIVE"] == "false"
+
+    dlg.reset_defaults()
+    reset_dict = dlg.to_env_dict()
+    assert reset_dict["GEMINI_API_KEY"] == "demo-key-xyz"
+    assert reset_dict["GEMINI_THINKING_LEVEL"] == "MINIMAL"
+    assert reset_dict["SCREEN_FPS"] == "10"
+    assert reset_dict["ENABLE_SCREEN"] == "true"
+    assert reset_dict["TEXT_ONLY"] == "false"
+    assert reset_dict["ENABLE_CURSOR_SKIN"] == "true"
+    assert reset_dict["CONFIRM_DESTRUCTIVE"] == "true"
+    dlg.close()

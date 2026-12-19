@@ -25,13 +25,20 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
+    QComboBox,
     QDialog,
+    QDoubleSpinBox,
+    QFormLayout,
     QFrame,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMenu,
     QPushButton,
+    QScrollArea,
+    QSpinBox,
     QSystemTrayIcon,
     QTextEdit,
     QVBoxLayout,
@@ -39,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 import win32_input
+from config import AppConfig, save_env_settings
 from cursor_skin import ASSETS_DIR, CursorSkinManager, ensure_kursor_assets
 
 
@@ -442,6 +450,7 @@ class KursorPillWindow(QWidget):
         on_toggle_pause: Callable[[], None],
         on_toggle_cursor: Callable[[], None],
         on_stop: Callable[[], None],
+        on_open_settings: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         # Keep exact protected title so Win32 self-shield always identifies this HUD.
@@ -459,6 +468,7 @@ class KursorPillWindow(QWidget):
         self._on_toggle_pause = on_toggle_pause
         self._on_toggle_cursor = on_toggle_cursor
         self._on_stop = on_stop
+        self._on_open_settings = on_open_settings
         self._phase = 0.0
         self._mode = "listening"
         self._drawer_open = False
@@ -474,7 +484,7 @@ class KursorPillWindow(QWidget):
 
         # Top glowing pill bar
         self.pill_frame = QFrame()
-        self.pill_frame.setFixedWidth(584)
+        self.pill_frame.setFixedWidth(624)
         self.pill_frame.setFixedHeight(64)
         pill_layout = QHBoxLayout(self.pill_frame)
         pill_layout.setContentsMargins(12, 8, 12, 8)
@@ -548,6 +558,15 @@ class KursorPillWindow(QWidget):
         self.pause_btn.clicked.connect(self._on_toggle_pause)
         pill_layout.addWidget(self.pause_btn)
 
+        self.settings_btn = QPushButton("⚙")
+        self.settings_btn.setToolTip("Settings & Flags")
+        self.settings_btn.setFixedSize(30, 30)
+        self.settings_btn.setStyleSheet(btn_style)
+        self.settings_btn.clicked.connect(
+            lambda: self._on_open_settings() if self._on_open_settings is not None else None
+        )
+        pill_layout.addWidget(self.settings_btn)
+
         self.stop_btn = QPushButton("■")
         self.stop_btn.setToolTip("Stop & Quit (F9)")
         self.stop_btn.setFixedSize(30, 30)
@@ -570,7 +589,7 @@ class KursorPillWindow(QWidget):
         # Collapsible translucent transcript & action card
         self.drawer = QTextEdit()
         self.drawer.setReadOnly(True)
-        self.drawer.setFixedWidth(584)
+        self.drawer.setFixedWidth(624)
         self.drawer.setFixedHeight(210)
         self.drawer.setFont(QFont("Nirmala UI", 9))
         self.drawer.setStyleSheet(
@@ -762,6 +781,241 @@ def prompt_api_key_dialog() -> str:
     if dlg.exec() == QDialog.DialogCode.Accepted:
         return entry.text().strip()
     return ""
+
+
+class KursorSettingsDialog(QDialog):
+    """Crimson dark-glass settings panel covering all README CLI flags and .env options."""
+
+    def __init__(self, config: AppConfig, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._initial_config = config
+        self.wants_restart = False
+        _, ico_path, _ = ensure_kursor_assets()
+        self.setWindowTitle("KursorAI — Settings & Flags")
+        self.setWindowIcon(QIcon(str(ico_path)))
+        self.setMinimumWidth(520)
+        self.setMaximumHeight(720)
+        self.setStyleSheet(
+            "QDialog { background: #100509; color: #FFF1F2; }"
+            "QLabel { color: #FECDD3; font-family: 'Segoe UI'; font-size: 12px; }"
+            "QGroupBox { color: #FDA4AF; font-family: 'Segoe UI'; font-size: 12px; font-weight: bold; "
+            "  border: 1px solid rgba(244, 63, 94, 85); border-radius: 10px; margin-top: 10px; padding: 12px 10px 10px 10px; }"
+            "QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; }"
+            "QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background: #230B13; color: #FFF1F2; "
+            "  border: 1px solid rgba(244, 63, 94, 120); border-radius: 7px; padding: 5px 8px; font-size: 12px; }"
+            "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 1px solid #FB7185; }"
+            "QComboBox QAbstractItemView { background: #1D0910; color: #FFF1F2; selection-background-color: #BE123C; }"
+            "QCheckBox { color: #FFE4E6; font-family: 'Segoe UI'; font-size: 12px; spacing: 8px; }"
+            "QCheckBox::indicator { width: 16px; height: 16px; border-radius: 4px; "
+            "  border: 1px solid rgba(251, 113, 133, 150); background: #230B13; }"
+            "QCheckBox::indicator:checked { background: #E11D48; border-color: #FDA4AF; }"
+            "QScrollArea { border: none; background: transparent; }"
+            "QPushButton { background: #2A0E17; color: #FFE4E6; border: 1px solid rgba(251, 113, 133, 110); "
+            "  border-radius: 8px; padding: 7px 14px; font-weight: bold; font-size: 12px; }"
+            "QPushButton:hover { background: #4C1223; border-color: #FB7185; }"
+            "QPushButton#primaryBtn { background: #E11D48; color: #FFFFFF; border: 1px solid #FDA4AF; }"
+            "QPushButton#primaryBtn:hover { background: #FB7185; color: #1F070D; }"
+        )
+        self._build_ui()
+        self.load_config(config)
+
+    def _build_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(10)
+
+        header = QLabel("KursorAI Settings & Launch Flags")
+        header.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+        header.setStyleSheet("color: #FDA4AF;")
+        root.addWidget(header)
+
+        subtitle = QLabel("Customize every CLI flag and .env setting directly from the GUI. Changes save locally to .env.")
+        subtitle.setWordWrap(True)
+        subtitle.setStyleSheet("color: #E2A8B3; font-size: 11px;")
+        root.addWidget(subtitle)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        container = QWidget()
+        body = QVBoxLayout(container)
+        body.setContentsMargins(0, 4, 4, 4)
+        body.setSpacing(10)
+
+        # --- Group 1: API & Models ---
+        grp_api = QGroupBox("API Key & Models")
+        form_api = QFormLayout(grp_api)
+        form_api.setSpacing(8)
+
+        key_row = QHBoxLayout()
+        self.api_key_edit = QLineEdit()
+        self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.api_key_edit.setPlaceholderText("AIza...")
+        self.show_key_btn = QPushButton("Show")
+        self.show_key_btn.setFixedWidth(64)
+        self.show_key_btn.clicked.connect(self._toggle_key_visibility)
+        key_row.addWidget(self.api_key_edit, stretch=1)
+        key_row.addWidget(self.show_key_btn)
+        form_api.addRow("GEMINI_API_KEY:", key_row)
+
+        self.live_model_edit = QLineEdit()
+        form_api.addRow("Live Model:", self.live_model_edit)
+
+        self.vision_model_edit = QLineEdit()
+        form_api.addRow("Vision / Heavy Model:", self.vision_model_edit)
+
+        self.fast_model_edit = QLineEdit()
+        form_api.addRow("Fast Brain Model:", self.fast_model_edit)
+
+        self.stt_model_edit = QLineEdit()
+        form_api.addRow("Transcribe STT Model:", self.stt_model_edit)
+
+        self.voice_combo = QComboBox()
+        self.voice_combo.setEditable(True)
+        self.voice_combo.addItems(["Puck", "Charon", "Kore", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"])
+        form_api.addRow("Voice Name:", self.voice_combo)
+        body.addWidget(grp_api)
+
+        # --- Group 2: Vision & Performance ---
+        grp_perf = QGroupBox("Vision & Performance")
+        form_perf = QFormLayout(grp_perf)
+        form_perf.setSpacing(8)
+
+        self.thinking_combo = QComboBox()
+        self.thinking_combo.addItems(["MINIMAL", "LOW", "MEDIUM", "HIGH"])
+        form_perf.addRow("Thinking Level (--thinking):", self.thinking_combo)
+
+        self.fps_spin = QDoubleSpinBox()
+        self.fps_spin.setRange(1.0, 30.0)
+        self.fps_spin.setSingleStep(0.5)
+        self.fps_spin.setDecimals(1)
+        self.fps_spin.setSuffix(" FPS")
+        form_perf.addRow("Screen FPS (--fps):", self.fps_spin)
+
+        self.max_dim_spin = QSpinBox()
+        self.max_dim_spin.setRange(512, 1920)
+        self.max_dim_spin.setSingleStep(64)
+        self.max_dim_spin.setSuffix(" px")
+        form_perf.addRow("Capture Max Dim:", self.max_dim_spin)
+
+        self.jpeg_spin = QSpinBox()
+        self.jpeg_spin.setRange(30, 95)
+        self.jpeg_spin.setSingleStep(1)
+        form_perf.addRow("JPEG Quality:", self.jpeg_spin)
+        body.addWidget(grp_perf)
+
+        # --- Group 3: Flags & Safety ---
+        grp_flags = QGroupBox("Launch Flags & Safety")
+        lay_flags = QVBoxLayout(grp_flags)
+        lay_flags.setSpacing(7)
+
+        self.chk_screen = QCheckBox("Enable live screen streaming  (uncheck = --no-screen)")
+        self.chk_proactive = QCheckBox("Proactive video reactions  (--proactive-video)")
+        self.chk_stt = QCheckBox("Use front-end STT gemini-3.5-transcribe-live  (--stt / off = --direct-audio)")
+        self.chk_text_only = QCheckBox("Text-only mode, disable mic & speakers  (--text-only)")
+        self.chk_cursor_skin = QCheckBox("Enable rotating crimson cursor skin  (uncheck = --no-cursor-skin)")
+        self.chk_hud = QCheckBox("Show floating HUD window on launch  (uncheck = --no-gui)")
+        self.chk_confirm = QCheckBox("Confirm destructive shell commands  (CONFIRM_DESTRUCTIVE)")
+
+        for chk in (
+            self.chk_screen,
+            self.chk_proactive,
+            self.chk_stt,
+            self.chk_text_only,
+            self.chk_cursor_skin,
+            self.chk_hud,
+            self.chk_confirm,
+        ):
+            lay_flags.addWidget(chk)
+        body.addWidget(grp_flags)
+
+        scroll.setWidget(container)
+        root.addWidget(scroll, stretch=1)
+
+        note = QLabel("Tip: Cursor skin toggles immediately on Save. Model, FPS, audio & flag changes apply on Restart.")
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #FDA4AF; font-size: 11px;")
+        root.addWidget(note)
+
+        btn_row = QHBoxLayout()
+        reset_btn = QPushButton("Reset Defaults")
+        reset_btn.clicked.connect(self.reset_defaults)
+        btn_row.addWidget(reset_btn)
+        btn_row.addStretch(1)
+
+        cancel_btn = QPushButton("Cancel")
+        cancel_btn.clicked.connect(self.reject)
+        btn_row.addWidget(cancel_btn)
+
+        save_btn = QPushButton("Save")
+        save_btn.clicked.connect(self._accept_save_only)
+        btn_row.addWidget(save_btn)
+
+        restart_btn = QPushButton("Save & Restart")
+        restart_btn.setObjectName("primaryBtn")
+        restart_btn.clicked.connect(self._accept_save_restart)
+        btn_row.addWidget(restart_btn)
+        root.addLayout(btn_row)
+
+    def _toggle_key_visibility(self) -> None:
+        hidden = self.api_key_edit.echoMode() == QLineEdit.EchoMode.Password
+        self.api_key_edit.setEchoMode(
+            QLineEdit.EchoMode.Normal if hidden else QLineEdit.EchoMode.Password
+        )
+        self.show_key_btn.setText("Hide" if hidden else "Show")
+
+    def _accept_save_only(self) -> None:
+        self.wants_restart = False
+        self.accept()
+
+    def _accept_save_restart(self) -> None:
+        self.wants_restart = True
+        self.accept()
+
+    def load_config(self, cfg: AppConfig) -> None:
+        self.api_key_edit.setText(cfg.api_key)
+        self.live_model_edit.setText(cfg.live_model)
+        self.vision_model_edit.setText(cfg.vision_model)
+        self.fast_model_edit.setText(cfg.fast_brain_model)
+        self.stt_model_edit.setText(cfg.transcribe_model)
+        self.voice_combo.setCurrentText(cfg.voice_name)
+        idx = self.thinking_combo.findText(cfg.thinking_level.upper())
+        self.thinking_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        self.fps_spin.setValue(float(cfg.screen_fps))
+        self.max_dim_spin.setValue(int(cfg.screen_max_dim))
+        self.jpeg_spin.setValue(int(cfg.jpeg_quality))
+        self.chk_screen.setChecked(cfg.enable_screen)
+        self.chk_proactive.setChecked(cfg.proactive_video)
+        self.chk_stt.setChecked(cfg.use_transcribe_live)
+        self.chk_text_only.setChecked(cfg.text_only)
+        self.chk_cursor_skin.setChecked(cfg.enable_cursor_skin)
+        self.chk_hud.setChecked(cfg.enable_hud)
+        self.chk_confirm.setChecked(cfg.confirm_destructive)
+
+    def reset_defaults(self) -> None:
+        """Restore recommended default values while preserving the current API key."""
+        self.load_config(AppConfig(api_key=self.api_key_edit.text().strip()))
+
+    def to_env_dict(self) -> dict[str, str]:
+        """Collect all GUI fields as .env key/value strings."""
+        return {
+            "GEMINI_API_KEY": self.api_key_edit.text().strip(),
+            "GEMINI_LIVE_MODEL": self.live_model_edit.text().strip() or "gemini-4-live",
+            "GEMINI_VISION_MODEL": self.vision_model_edit.text().strip() or "gemini-4-hydrogen",
+            "GEMINI_FAST_BRAIN_MODEL": self.fast_model_edit.text().strip() or "gemini-3.8-flash",
+            "GEMINI_TRANSCRIBE_MODEL": self.stt_model_edit.text().strip() or "gemini-3.5-transcribe-live",
+            "GEMINI_VOICE_NAME": self.voice_combo.currentText().strip() or "Puck",
+            "GEMINI_THINKING_LEVEL": self.thinking_combo.currentText().strip().upper() or "MINIMAL",
+            "SCREEN_FPS": f"{self.fps_spin.value():g}",
+            "SCREEN_MAX_DIM": str(self.max_dim_spin.value()),
+            "JPEG_QUALITY": str(self.jpeg_spin.value()),
+            "ENABLE_SCREEN": "true" if self.chk_screen.isChecked() else "false",
+            "PROACTIVE_VIDEO": "true" if self.chk_proactive.isChecked() else "false",
+            "USE_TRANSCRIBE_LIVE": "true" if self.chk_stt.isChecked() else "false",
+            "TEXT_ONLY": "true" if self.chk_text_only.isChecked() else "false",
+            "ENABLE_CURSOR_SKIN": "true" if self.chk_cursor_skin.isChecked() else "false",
+            "ENABLE_HUD": "true" if self.chk_hud.isChecked() else "false",
+            "CONFIRM_DESTRUCTIVE": "true" if self.chk_confirm.isChecked() else "false",
+        }
 
 
 def compute_spiral_cursor_pos(
@@ -1008,6 +1262,8 @@ def run_kursor_desktop_app(
     hud: LiveOverlayHUD,
     run_agent_coro: Callable[[], None],
     enable_cursor_skin: bool = True,
+    config: AppConfig | None = None,
+    on_restart: Callable[[], None] | None = None,
 ) -> int:
     """Run the PySide6 KursorAI floating UI, 60 FPS startup spiral, edge glow, cursor skin, and tray."""
     app = _ensure_qt_app()
@@ -1064,11 +1320,38 @@ def run_kursor_desktop_app(
         cursor_aura.set_enabled_aura(cursor_state[0] and not paused_state[0])
         pill.set_cursor_visual(cursor_state[0])
 
+    def _handle_open_settings() -> None:
+        current_cfg = config if config is not None else AppConfig.from_env(enable_cursor_skin=cursor_state[0])
+        dlg = KursorSettingsDialog(current_cfg, parent=pill)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        updates = dlg.to_env_dict()
+        save_env_settings(updates)
+        hud.append("\n[Settings] Saved configuration to .env.")
+        want_skin = updates["ENABLE_CURSOR_SKIN"] == "true"
+        if want_skin != cursor_mgr.is_active:
+            if want_skin and not paused_state[0]:
+                cursor_state[0] = cursor_mgr.activate(watch_exit=True)
+            else:
+                cursor_mgr.restore()
+                cursor_state[0] = False
+            cursor_aura.set_enabled_aura(cursor_state[0] and not paused_state[0])
+            pill.set_cursor_visual(cursor_state[0])
+        if dlg.wants_restart and on_restart is not None:
+            stop_requested[0] = True
+            if hud.on_stop is not None:
+                hud.on_stop()
+            hud.close()
+            cursor_mgr.restore(force=True)
+            on_restart()
+            app.quit()
+
     pill = KursorPillWindow(
         on_prompt=_handle_prompt,
         on_toggle_pause=_handle_toggle_pause,
         on_toggle_cursor=_handle_toggle_cursor,
         on_stop=_handle_stop,
+        on_open_settings=_handle_open_settings,
     )
     pill.set_cursor_visual(cursor_state[0])
     pill.setWindowOpacity(0.0)
@@ -1111,11 +1394,13 @@ def run_kursor_desktop_app(
     act_toggle_pill.triggered.connect(lambda: pill.setVisible(not pill.isVisible()))
     act_toggle_cursor = QAction("Toggle Rounded Cursor Skin", menu)
     act_toggle_cursor.triggered.connect(_handle_toggle_cursor)
+    act_settings = QAction("Settings & Flags...", menu)
+    act_settings.triggered.connect(_handle_open_settings)
     act_pause = QAction("Pause / Resume", menu)
     act_pause.triggered.connect(_handle_toggle_pause)
     act_quit = QAction("Quit KursorAI", menu)
     act_quit.triggered.connect(_handle_stop)
-    for act in (act_toggle_pill, act_toggle_cursor, act_pause, act_quit):
+    for act in (act_toggle_pill, act_toggle_cursor, act_settings, act_pause, act_quit):
         menu.addAction(act)
     tray.setContextMenu(menu)
     tray.show()

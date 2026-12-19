@@ -165,29 +165,34 @@ def _pause_on_error() -> None:
             pass
 
 
+def _restart_current_process() -> None:
+    """Spawn a fresh KursorAI instance using the saved .env configuration."""
+    is_pyw = Path(sys.executable).name.lower() == "pythonw.exe"
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if is_pyw else 0
+    env = os.environ.copy()
+    env["KURSORAI_VENV_REEXEC"] = "1"
+    subprocess.Popen([sys.executable, *sys.argv], env=env, creationflags=flags)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    config = AppConfig.from_env(
-        text_only=args.text_only,
-        enable_screen=not args.no_screen,
-        enable_hud=not args.no_gui,
+    overrides = dict(
+        text_only=True if args.text_only else None,
+        enable_screen=False if args.no_screen else None,
+        enable_hud=False if args.no_gui else None,
+        enable_cursor_skin=False if args.no_cursor_skin else None,
         screen_fps=args.fps,
         thinking_level=args.thinking,
-        proactive_video=True if args.proactive_video else False,
-        use_transcribe_live=bool(args.stt and not args.direct_audio),
+        proactive_video=True if args.proactive_video else None,
+        use_transcribe_live=(
+            False if args.direct_audio else (True if args.stt else None)
+        ),
     )
+    config = AppConfig.from_env(**overrides)
     if not config.api_key:
-        entered_key = _prompt_and_save_api_key(use_gui=not args.no_gui)
+        entered_key = _prompt_and_save_api_key(use_gui=config.enable_hud)
         if entered_key:
-            config = AppConfig.from_env(
-                text_only=args.text_only,
-                enable_screen=not args.no_screen,
-                enable_hud=not args.no_gui,
-                screen_fps=args.fps,
-                thinking_level=args.thinking,
-                proactive_video=True if args.proactive_video else False,
-                use_transcribe_live=bool(args.stt and not args.direct_audio),
-            )
+            config = AppConfig.from_env(**overrides)
     try:
         agent = KursorAIAgent(config)
         if config.enable_hud and agent.hud is not None:
@@ -196,7 +201,9 @@ def main(argv: list[str] | None = None) -> int:
             return run_kursor_desktop_app(
                 hud=agent.hud,
                 run_agent_coro=lambda: asyncio.run(agent.run()),
-                enable_cursor_skin=not args.no_cursor_skin,
+                enable_cursor_skin=config.enable_cursor_skin,
+                config=config,
+                on_restart=_restart_current_process,
             )
         asyncio.run(agent.run())
     except KeyboardInterrupt:

@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kursorai"
+version = "1.0.0"
+description = "Open-source real-time Windows desktop assistant powered by Gemini 4 Live, bring-your-own API key, and pure Win32 SendInput."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "root-subhan-dev" },
+]
+keywords = [
+    "gemini",
+    "gemini-live",
+    "desktop-assistant",
+    "windows",
+    "computer-use",
+    "voice-assistant",
+    "pyside6",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Desktop Environment",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "google-genai>=3.5.0",
+    "mss>=9.0.1",
+    "pillow>=10.0.0",
+    "sounddevice>=0.4.6",
+    "numpy>=1.26.0",
+    "pyautogui>=0.9.54",
+    "pyperclip>=1.8.2",
+    "python-dotenv>=1.0.1",
+    "pynput>=1.7.7",
+    "PySide6>=6.7.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+kursorai = "main:main"
+
+[project.urls]
+Homepage = "https://github.com/root-subhan-dev/kursor-ai"
+Repository = "https://github.com/root-subhan-dev/kursor-ai"
+Issues = "https://github.com/root-subhan-dev/kursor-ai/issues"
+Releases = "https://github.com/root-subhan-dev/kursor-ai/releases"
+
+[tool.setuptools]
+py-modules = [
+    "agent",
+    "config",
+    "cursor_skin",
+    "desktop_tools",
+    "main",
+    "safety",
+    "screen_audio",
+    "ui_hud",
+    "win32_input",
+]
+include-package-data = false

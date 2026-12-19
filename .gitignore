@@ -24,9 +24,15 @@ assets/cursor_rot/
 assets/*.cur
 assets/kursor_pointer_hd.png
 
-# Locally compiled launcher binaries & Windows shortcuts
+# Locally compiled launcher binaries, packages & Windows shortcuts
 *.exe
 *.lnk
+dist/
+build/
+*.egg-info/
+*.whl
+*.tar.gz
+*.zip
 
 # OS / editor metadata
 .DS_Store

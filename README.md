@@ -11,11 +11,12 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-E11D48?style=for-the-badge" alt="MIT License" /></a>
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/latest"><img src="https://img.shields.io/github/v/release/root-subhan-dev/kursor-ai?style=for-the-badge&color=BE123C&label=Release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0F172A?style=for-the-badge&logo=windows&logoColor=FB7185" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Python-3.11%2B-0F172A?style=for-the-badge&logo=python&logoColor=FB7185" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/Gemini-4%20Live-BE123C?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 4 Live" />
   <img src="https://img.shields.io/badge/API%20Key-BYOK-1E1B24?style=for-the-badge&logo=keycdn&logoColor=FB7185" alt="Bring Your Own Key" />
-  <img src="https://img.shields.io/badge/Tests-45%20Passed-10B981?style=for-the-badge" alt="45 Tests Passed" />
+  <img src="https://img.shields.io/badge/Tests-47%20Passed-10B981?style=for-the-badge" alt="47 Tests Passed" />
 </p>
 
 <p align="center">
@@ -24,7 +25,8 @@
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
-  <a href="#cli-flags">CLI Flags</a> &nbsp;·&nbsp;
+  <a href="#releases--packages">Releases</a> &nbsp;·&nbsp;
+  <a href="#gui-settings--cli-flags">GUI &amp; CLI Flags</a> &nbsp;·&nbsp;
   <a href="#privacy--security">Privacy</a>
 </p>
 
@@ -140,19 +142,53 @@ copy .env.example .env
   <img src="assets/promo/divider.svg" alt="" width="100%" />
 </p>
 
-<h2 id="cli-flags" align="center">CLI Flags</h2>
+<h2 id="releases--packages" align="center">Releases &amp; Packages</h2>
 
-| Flag | Description |
+Download ready-to-use artifacts directly from **[GitHub Releases (`v1.0.0`)](https://github.com/root-subhan-dev/kursor-ai/releases/latest)**:
+
+| Package / Artifact | Description |
 | :--- | :--- |
-| `--text-only` | Disable mic/speaker streaming and type prompts in the console |
-| `--no-screen` | Disable live desktop screen frame streaming |
-| `--fps <float>` | Screen capture FPS target (default: `10.0`) |
-| `--thinking {MINIMAL,LOW,MEDIUM,HIGH}` | Gemini 4 Live reasoning level (default: `MINIMAL`) |
-| `--proactive-video` | Allow unprompted reactions when screen content changes |
-| `--stt` | Route speech through `gemini-3.5-transcribe-live` before live agent |
-| `--direct-audio` | Stream mic audio directly to `gemini-4-live` (default) |
-| `--no-cursor-skin` | Keep the default Windows mouse cursor |
-| `--no-gui` | Disable the floating HUD and run console-only |
+| **`KursorAI-v1.0.0-windows.zip`** | Clean Windows bundle with `KursorAI.exe`, launchers, source & assets (zero secrets) |
+| **`KursorAI.exe`** | Taskbar-pinnable windowless launcher (compiled from `assets/KursorAILauncher.cs`) |
+| **`kursorai-1.0.0-py3-none-any.whl`** | Installable Python wheel (`pip install` directly!) |
+| **`kursorai-1.0.0.tar.gz`** | Python source distribution (PEP 621 / `pyproject.toml`) |
+| **`SHA256SUMS.txt`** | SHA-256 verification checksums for every release artifact |
+
+```powershell
+# Install directly from the GitHub Release wheel (or download the Windows ZIP):
+pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl
+```
+
+> Every release publishes reproducible Python wheel/sdist packages, the Windows launcher bundle, and `SHA256SUMS.txt` checksums (automated CI/Release workflow YAML files are included in the local setup once `workflow` token scope is enabled).
+
+<p align="center">
+  <img src="assets/promo/divider.svg" alt="" width="100%" />
+</p>
+
+<h2 id="gui-settings--cli-flags" align="center">GUI Settings &amp; CLI Flags</h2>
+
+Every runtime flag can be customized **directly inside the app** — click the **`⚙` gear button** on the floating pill bar (or right-click the system tray icon → **Settings &amp; Flags...**).
+
+- **Show / Hide API key** toggle with local-only `.env` persistence
+- **Reset Defaults** restores recommended values while keeping your `GEMINI_API_KEY`
+- **Save** applies cursor skin changes immediately; **Save &amp; Restart** reloads models, FPS, audio &amp; flags cleanly
+- Explicit CLI flags always override saved `.env` values when launching from the terminal
+
+| GUI Setting | `.env` Key | CLI Flag | Default |
+| :--- | :--- | :--- | :--- |
+| API Key (masked) | `GEMINI_API_KEY` | — | *(BYOK)* |
+| Live / Vision / Fast / STT Models | `GEMINI_*_MODEL` | — | `gemini-4-live` / `gemini-4-hydrogen` / `gemini-3.8-flash` |
+| Voice Name | `GEMINI_VOICE_NAME` | — | `Puck` |
+| Thinking Level | `GEMINI_THINKING_LEVEL` | `--thinking {MINIMAL,LOW,MEDIUM,HIGH}` | `MINIMAL` |
+| Screen FPS | `SCREEN_FPS` | `--fps <float>` | `10.0` |
+| Capture Max Dim / JPEG Quality | `SCREEN_MAX_DIM` / `JPEG_QUALITY` | — | `1024 px` / `72` |
+| Live Screen Streaming | `ENABLE_SCREEN` | `--no-screen` *(off)* | `true` |
+| Proactive Video Reactions | `PROACTIVE_VIDEO` | `--proactive-video` | `false` |
+| Front-End STT | `USE_TRANSCRIBE_LIVE` | `--stt` / `--direct-audio` *(off)* | `false` |
+| Text-Only Mode | `TEXT_ONLY` | `--text-only` | `false` |
+| Rotating Crimson Cursor Skin | `ENABLE_CURSOR_SKIN` | `--no-cursor-skin` *(off)* | `true` |
+| Floating HUD on Launch | `ENABLE_HUD` | `--no-gui` *(off)* | `true` |
+| Confirm Destructive Commands | `CONFIRM_DESTRUCTIVE` | — | `true` |
 
 ### Running Tests
 
@@ -186,11 +222,12 @@ ui_hud.py                   # PySide6 crimson-red HUD, edge glow, spiral intro &
 launch_app.pyw              # Windowless desktop entry point
 main.py                     # CLI entry point & API key setup prompt
 build_exe.bat               # Compiles KursorAI.exe using built-in Windows csc.exe
+pyproject.toml              # PEP 621 package metadata for wheel/sdist builds
 assets/KursorAILauncher.cs  # Native taskbar-pinnable EXE launcher source
 assets/kursor_logo.png      # 1444x1444 glossy crimson KursorAI emblem
 assets/kursor_app.ico       # Multi-layer Windows app icon (16..256)
 assets/promo/               # README promotional banners, showcase art & SVG divider
-tests/test_agent.py         # 45 unit tests covering tools, input, audio & coordinates
+tests/test_agent.py         # Unit tests covering tools, input, audio, coordinates & GUI settings
 ```
 
 </details>
