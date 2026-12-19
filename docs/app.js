@@ -14,7 +14,7 @@
       prompt: '"Open a new tab in Chrome and search the latest AI news."',
       tool: 'browser_task(action="new_tab_search", query="latest AI news")',
       detail:
-        "Focuses your already-open Chrome window and opens a clean new tab — never spawns duplicate browser instances.",
+        "Focuses your already-open Chrome window and opens a clean new tab, never spawning duplicate browser instances.",
       trace: [
         "Mic 16 kHz",
         "Focus existing Chrome",
@@ -196,17 +196,43 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Mobile Navigation Drawer (Esc close + body lock)
+     4. Mobile Navigation Drawer (Focus Trap, Esc/Backdrop Close, Focus Restore)
      ------------------------------------------------------------------------ */
   const menuToggle = document.getElementById("menuToggle");
   const mobileDrawer = document.getElementById("mobileDrawer");
+  const drawerPanel = mobileDrawer ? mobileDrawer.querySelector(".mobile-drawer-panel") : null;
+  const drawerClose = document.getElementById("drawerClose");
+  const bgLandmarks = [
+    document.getElementById("siteHeader"),
+    document.getElementById("main-content"),
+    document.querySelector(".site-footer"),
+  ].filter(Boolean);
 
-  function setDrawerOpen(open) {
+  function getDrawerFocusable() {
+    if (!drawerPanel) return [];
+    return Array.from(
+      drawerPanel.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+  }
+
+  function setDrawerOpen(open, restoreFocus = true) {
     if (!menuToggle || !mobileDrawer) return;
+    const wasOpen = mobileDrawer.classList.contains("is-open");
     menuToggle.setAttribute("aria-expanded", String(open));
     mobileDrawer.classList.toggle("is-open", open);
     mobileDrawer.setAttribute("aria-hidden", String(!open));
     document.body.style.overflow = open ? "hidden" : "";
+    bgLandmarks.forEach((el) => {
+      if ("inert" in el) el.inert = open;
+    });
+
+    if (open) {
+      requestAnimationFrame(() => {
+        if (drawerClose) drawerClose.focus();
+      });
+    } else if (wasOpen && restoreFocus) {
+      menuToggle.focus();
+    }
   }
 
   if (menuToggle && mobileDrawer) {
@@ -214,13 +240,31 @@
       const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
       setDrawerOpen(!isOpen);
     });
-    mobileDrawer.querySelectorAll("[data-close-drawer], a").forEach((el) => {
-      el.addEventListener("click", () => setDrawerOpen(false));
+    mobileDrawer.querySelectorAll("[data-close-drawer]").forEach((el) => {
+      el.addEventListener("click", () => setDrawerOpen(false, true));
+    });
+    mobileDrawer.querySelectorAll("a").forEach((el) => {
+      el.addEventListener("click", () => setDrawerOpen(false, false));
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && mobileDrawer.classList.contains("is-open")) {
-        setDrawerOpen(false);
-        menuToggle.focus();
+      if (!mobileDrawer.classList.contains("is-open")) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDrawerOpen(false, true);
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = getDrawerFocusable();
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
   }
@@ -232,8 +276,7 @@
   const demoToggleLabel = document.getElementById("demoToggleLabel");
   const demoStateBadge = document.getElementById("demoStateBadge");
   const demoGif = document.getElementById("demoGif");
-  const demoCanvas = document.getElementById("demoFreezeCanvas");
-  const demoFallback = document.getElementById("demoFallbackImg");
+  const demoPoster = document.getElementById("demoPosterImg");
   const demoViewport = demoGif ? demoGif.closest(".window-viewport") : null;
 
   function setDemoPaused(paused) {
@@ -249,34 +292,8 @@
       demoStateBadge.classList.toggle("is-paused", paused);
     }
 
-    if (paused) {
-      let drewCanvas = false;
-      if (demoCanvas && demoGif && demoGif.complete && demoGif.naturalWidth > 0) {
-        try {
-          demoCanvas.width = demoGif.naturalWidth;
-          demoCanvas.height = demoGif.naturalHeight;
-          const ctx = demoCanvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(demoGif, 0, 0);
-            demoCanvas.toDataURL(); // test taint
-            demoCanvas.classList.add("has-frame");
-            drewCanvas = true;
-          }
-        } catch {
-          drewCanvas = false;
-        }
-      }
-      if (!drewCanvas && demoFallback) {
-        if (demoCanvas) demoCanvas.classList.remove("has-frame");
-        demoFallback.hidden = false;
-      } else if (demoFallback) {
-        demoFallback.hidden = true;
-      }
-      demoViewport.classList.add("is-paused");
-    } else {
-      demoViewport.classList.remove("is-paused");
-      if (demoFallback) demoFallback.hidden = true;
-    }
+    demoViewport.classList.toggle("is-paused", paused);
+    if (demoPoster) demoPoster.hidden = !paused;
   }
 
   if (demoToggle) {
@@ -336,9 +353,14 @@
       if (simTool) simTool.textContent = item.tool;
       if (simDetail) simDetail.textContent = item.detail;
       if (simTrace) {
+        simTrace.classList.remove("is-updating");
         simTrace.innerHTML = item.trace
-          .map((step) => `<li class="trace-step"><span>${step}</span></li>`)
+          .map((step, i) => `<li class="trace-step" style="--td:${i * 40}ms"><span>${step}</span></li>`)
           .join("");
+        if (!prefersReducedMotion.matches) {
+          void simTrace.offsetWidth;
+          simTrace.classList.add("is-updating");
+        }
       }
       if (cmdPanel) cmdPanel.classList.remove("is-switching");
     };
@@ -383,16 +405,88 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Architecture Diagram Pause / Resume + Offscreen Auto-Pause
+     7. Architecture Diagram Dynamic Bezier Wires + Pause/Resume + Offscreen
      ------------------------------------------------------------------------ */
   const diagramToggle = document.getElementById("diagramToggle");
   const diagramToggleLabel = document.getElementById("diagramToggleLabel");
   const archBoard = document.getElementById("archBoard");
+  const archWires = document.getElementById("archWires");
   let userPausedDiagram = prefersReducedMotion.matches;
+  let diagramOffscreen = false;
 
-  function syncDiagramState(offscreen = false) {
+  const ARCH_LINKS = [
+    { from: "mic", to: "hub", delay: 0 },
+    { from: "vision", to: "hub", delay: 0.7 },
+    { from: "hub", to: "win32", delay: 1.2 },
+    { from: "hub", to: "workflow", delay: 1.6 },
+    { from: "hub", to: "delegate", delay: 2.1 },
+  ];
+
+  function drawArchWires() {
+    if (!archBoard || !archWires) return;
+    if (window.innerWidth <= 860) {
+      archWires.innerHTML = "";
+      return;
+    }
+    const br = archBoard.getBoundingClientRect();
+    if (br.width < 10 || br.height < 10) return;
+
+    archWires.setAttribute("viewBox", `0 0 ${Math.round(br.width)} ${Math.round(br.height)}`);
+    const svgNS = "http://www.w3.org/2000/svg";
+    archWires.innerHTML = "";
+
+    const getAnchor = (name, side) => {
+      const el = archBoard.querySelector(`[data-node="${name}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: side === "right" ? r.right - br.left : r.left - br.left,
+        y: (r.top + r.bottom) / 2 - br.top,
+      };
+    };
+
+    const bases = [];
+    const pulses = [];
+    const dots = [];
+
+    ARCH_LINKS.forEach((link) => {
+      const p1 = getAnchor(link.from, "right");
+      const p2 = getAnchor(link.to, "left");
+      if (!p1 || !p2) return;
+      const dx = Math.max(24, (p2.x - p1.x) * 0.52);
+      const d = `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${(p1.x + dx).toFixed(1)} ${p1.y.toFixed(1)}, ${(p2.x - dx).toFixed(1)} ${p2.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+
+      const base = document.createElementNS(svgNS, "path");
+      base.setAttribute("class", "wire-base");
+      base.setAttribute("d", d);
+      base.dataset.from = link.from;
+      base.dataset.to = link.to;
+      bases.push(base);
+
+      const pulse = document.createElementNS(svgNS, "path");
+      pulse.setAttribute("class", "wire-pulse");
+      pulse.setAttribute("d", d);
+      pulse.style.animationDelay = `${link.delay}s`;
+      pulses.push(pulse);
+
+      [p1, p2].forEach((pt) => {
+        const dot = document.createElementNS(svgNS, "circle");
+        dot.setAttribute("class", "wire-dot");
+        dot.setAttribute("cx", pt.x.toFixed(1));
+        dot.setAttribute("cy", pt.y.toFixed(1));
+        dot.setAttribute("r", "3.5");
+        dots.push(dot);
+      });
+    });
+
+    bases.forEach((el) => archWires.appendChild(el));
+    pulses.forEach((el) => archWires.appendChild(el));
+    dots.forEach((el) => archWires.appendChild(el));
+  }
+
+  function syncDiagramState() {
     if (!archBoard) return;
-    archBoard.classList.toggle("is-paused", userPausedDiagram || offscreen);
+    archBoard.classList.toggle("is-paused", userPausedDiagram || diagramOffscreen);
     if (diagramToggle) {
       diagramToggle.setAttribute("aria-pressed", String(userPausedDiagram));
     }
@@ -401,18 +495,47 @@
     }
   }
 
+  if (archBoard) {
+    archBoard.querySelectorAll(".arch-node[data-node]").forEach((node) => {
+      const id = node.dataset.node;
+      node.addEventListener("pointerenter", () => {
+        if (!canHover || !archWires) return;
+        archWires.querySelectorAll(".wire-base").forEach((p) => {
+          p.classList.toggle("is-hot", p.dataset.from === id || p.dataset.to === id);
+        });
+      });
+      node.addEventListener("pointerleave", () => {
+        if (!archWires) return;
+        archWires.querySelectorAll(".wire-base").forEach((p) => p.classList.remove("is-hot"));
+      });
+    });
+
+    drawArchWires();
+    if ("ResizeObserver" in window) {
+      const archRO = new ResizeObserver(() => requestAnimationFrame(drawArchWires));
+      archRO.observe(archBoard);
+    }
+    window.addEventListener("resize", () => requestAnimationFrame(drawArchWires));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => requestAnimationFrame(drawArchWires));
+    }
+  }
+
   if (diagramToggle) {
     diagramToggle.addEventListener("click", () => {
       userPausedDiagram = !userPausedDiagram;
-      syncDiagramState(false);
+      syncDiagramState();
     });
-    syncDiagramState(false);
+    syncDiagramState();
   }
 
   if (archBoard && "IntersectionObserver" in window) {
     const diagObs = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => syncDiagramState(!entry.isIntersecting));
+        entries.forEach((entry) => {
+          diagramOffscreen = !entry.isIntersecting;
+          syncDiagramState();
+        });
       },
       { threshold: 0.05 }
     );
@@ -420,26 +543,61 @@
   }
 
   /* ------------------------------------------------------------------------
-     8. Interactive 24-Frame Rotating Cursor Skin Preview Dial
+     8. Interactive 24-Frame Rotating Cursor Skin Preview Dial + Auto-Rotate
      ------------------------------------------------------------------------ */
   const cursorSlider = document.getElementById("cursorSlider");
   const cursorSprite = document.getElementById("cursorSprite");
   const cursorFrameLabel = document.getElementById("cursorFrameLabel");
   const cursorAngleLabel = document.getElementById("cursorAngleLabel");
+  const cursorSpinBtn = document.getElementById("cursorSpinBtn");
+  let cursorSpinTimer = null;
 
   function updateCursorFrame(index) {
     const frameIdx = Math.max(0, Math.min(23, Number(index) || 0));
     const deg = frameIdx * 15;
     const paddedFrame = String(frameIdx + 1).padStart(2, "0");
     const paddedDeg = String(deg).padStart(3, "0");
+    const pct = (frameIdx / 23) * 100;
+    if (cursorSlider) {
+      cursorSlider.value = String(frameIdx);
+      cursorSlider.style.setProperty("--pct", `${pct.toFixed(1)}%`);
+    }
     if (cursorSprite) cursorSprite.style.transform = `rotate(${deg}deg)`;
     if (cursorFrameLabel) cursorFrameLabel.textContent = `Frame ${paddedFrame} / 24`;
     if (cursorAngleLabel) cursorAngleLabel.textContent = `cur_${paddedDeg}.cur · ${deg}°`;
   }
 
+  function setCursorSpinning(spin) {
+    clearInterval(cursorSpinTimer);
+    cursorSpinTimer = null;
+    if (cursorSpinBtn) {
+      cursorSpinBtn.setAttribute("aria-pressed", String(spin));
+      cursorSpinBtn.setAttribute(
+        "aria-label",
+        spin ? "Pause cursor auto-rotation" : "Auto-rotate cursor frames"
+      );
+    }
+    if (spin && !prefersReducedMotion.matches && cursorSlider) {
+      cursorSpinTimer = setInterval(() => {
+        if (document.hidden) return;
+        const next = (Number(cursorSlider.value) + 1) % 24;
+        updateCursorFrame(next);
+      }, 220);
+    }
+  }
+
   if (cursorSlider) {
-    cursorSlider.addEventListener("input", (e) => updateCursorFrame(e.target.value));
+    cursorSlider.addEventListener("input", (e) => {
+      if (cursorSpinTimer) setCursorSpinning(false);
+      updateCursorFrame(e.target.value);
+    });
     updateCursorFrame(0);
+  }
+  if (cursorSpinBtn) {
+    cursorSpinBtn.addEventListener("click", () => {
+      const running = cursorSpinBtn.getAttribute("aria-pressed") === "true";
+      setCursorSpinning(!running);
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -465,6 +623,7 @@
     });
 
     if (settingsEmpty) settingsEmpty.hidden = visibleCount > 0;
+    if (typeof updateScrollHints === "function") requestAnimationFrame(updateScrollHints);
   }
 
   filterPills.forEach((pill) => {
@@ -511,9 +670,37 @@
       if (settingsSearch) {
         settingsSearch.focus();
         settingsSearch.scrollIntoView({ behavior: "auto", block: "center" });
+        setTimeout(revealVisibleNow, 40);
       }
     }
   });
+
+  /* ------------------------------------------------------------------------
+     9b. Horizontal Table Scroll Shadow Indicators & Swipe Hints
+     ------------------------------------------------------------------------ */
+  const scrollPairs = [
+    { scroller: document.getElementById("compareWrap"), outer: document.getElementById("compareOuter") },
+    { scroller: document.getElementById("settingsWrap"), outer: document.getElementById("settingsOuter") },
+  ].filter((p) => p.scroller && p.outer);
+
+  function updateScrollHints() {
+    scrollPairs.forEach(({ scroller, outer }) => {
+      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+      const isScrollable = maxScroll > 4;
+      outer.classList.toggle("has-scroll-left", isScrollable && scroller.scrollLeft > 4);
+      outer.classList.toggle("has-scroll-right", isScrollable && scroller.scrollLeft < maxScroll - 4);
+      const hint = document.querySelector(`.scroll-hint[data-for="${scroller.id}"]`);
+      if (hint) hint.hidden = !isScrollable;
+    });
+  }
+
+  if (scrollPairs.length) {
+    scrollPairs.forEach(({ scroller }) => {
+      scroller.addEventListener("scroll", updateScrollHints, { passive: true });
+    });
+    window.addEventListener("resize", updateScrollHints);
+    requestAnimationFrame(updateScrollHints);
+  }
 
   /* ------------------------------------------------------------------------
      10. Smooth FAQ Accordion (grid-template-rows)
@@ -613,9 +800,25 @@
   }
 
   /* ------------------------------------------------------------------------
-     13. Pause Ambient Animations When Tab Is Hidden
+     13. Pause Ambient Animations When Tab Is Hidden & Live Reduced-Motion Sync
      ------------------------------------------------------------------------ */
   document.addEventListener("visibilitychange", () => {
     document.body.classList.toggle("tab-hidden", document.hidden);
   });
+
+  if (typeof prefersReducedMotion.addEventListener === "function") {
+    prefersReducedMotion.addEventListener("change", (e) => {
+      const reduce = e.matches;
+      userPausedDiagram = reduce;
+      syncDiagramState();
+      if (demoToggle) setDemoPaused(reduce);
+      if (reduce) {
+        setCursorSpinning(false);
+        revealEls.forEach((el) => el.classList.add("in"));
+        if (scrollProgress) scrollProgress.style.transform = "scaleX(0)";
+      } else {
+        updateScrollChrome();
+      }
+    });
+  }
 })();
