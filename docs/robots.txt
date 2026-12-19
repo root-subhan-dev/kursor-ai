@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://root-subhan-dev.github.io/kursor-ai/sitemap.xml
