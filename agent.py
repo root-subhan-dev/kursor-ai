@@ -97,10 +97,13 @@ def build_live_config(
     resumption_handle: str | None = None,
 ) -> types.LiveConnectConfig:
     """Build a verified LiveConnectConfig for Gemini 4 Live."""
-    thinking_level = _THINKING_MAP.get(config.thinking_level, types.ThinkingLevel.LOW)
+    level_name = (config.thinking_level or "MINIMAL").strip().upper()
+    if level_name not in _THINKING_MAP:
+        level_name = "MINIMAL"
+    thinking_level = _THINKING_MAP[level_name]
     thinking_cfg = (
         None
-        if config.thinking_level == "MINIMAL"
+        if level_name == "MINIMAL"
         else types.ThinkingConfig(thinking_level=thinking_level)
     )
     return types.LiveConnectConfig(
