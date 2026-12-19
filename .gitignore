@@ -1,0 +1,36 @@
+# Secrets & local environment (bring your own API key!)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime logs (may contain screen/session transcripts or app inputs)
+logs/
+*.log
+
+# Local cursor marker & auto-generated cursor sprite assets
+assets/.cursor_active
+assets/cursor_rot/
+assets/*.cur
+assets/kursor_pointer_hd.png
+
+# Locally compiled launcher binaries & Windows shortcuts
+*.exe
+*.lnk
+
+# OS / editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
