@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Python-3.11%2B-0F172A?style=for-the-badge&logo=python&logoColor=FB7185" alt="Python 3.11+" />
   <img src="https://img.shields.io/badge/Gemini-4%20Live-BE123C?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 4 Live" />
   <img src="https://img.shields.io/badge/API%20Key-BYOK-1E1B24?style=for-the-badge&logo=keycdn&logoColor=FB7185" alt="Bring Your Own Key" />
-  <img src="https://img.shields.io/badge/Tests-47%20Passed-10B981?style=for-the-badge" alt="47 Tests Passed" />
+  <a href="https://github.com/root-subhan-dev/kursor-ai/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/root-subhan-dev/kursor-ai/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
 </p>
 
 <p align="center">
@@ -159,7 +159,7 @@ Download ready-to-use artifacts directly from **[GitHub Releases (`v1.0.0`)](htt
 pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl
 ```
 
-> Every release publishes reproducible Python wheel/sdist packages, the Windows launcher bundle, and `SHA256SUMS.txt` checksums (automated CI/Release workflow YAML files are included in the local setup once `workflow` token scope is enabled).
+> Tag pushes matching `v*` automatically run [`.github/workflows/release.yml`](.github/workflows/release.yml) to test, compile `KursorAI.exe`, build `.whl`/`.tar.gz`/`.zip`, generate `SHA256SUMS.txt`, and publish or update the release.
 
 <p align="center">
   <img src="assets/promo/divider.svg" alt="" width="100%" />
@@ -223,6 +223,7 @@ launch_app.pyw              # Windowless desktop entry point
 main.py                     # CLI entry point & API key setup prompt
 build_exe.bat               # Compiles KursorAI.exe using built-in Windows csc.exe
 pyproject.toml              # PEP 621 package metadata for wheel/sdist builds
+.github/workflows/          # Automated Windows CI pytest & tag Release workflows
 assets/KursorAILauncher.cs  # Native taskbar-pinnable EXE launcher source
 assets/kursor_logo.png      # 1444x1444 glossy crimson KursorAI emblem
 assets/kursor_app.ico       # Multi-layer Windows app icon (16..256)
