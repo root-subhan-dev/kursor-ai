@@ -30,6 +30,7 @@
 </p>
 
 <p align="center">
+  <a href="#live-preview">Live Preview</a> &nbsp;·&nbsp;
   <a href="#why-kursorai">Why KursorAI</a> &nbsp;·&nbsp;
   <a href="#try-saying-this">Try Saying This</a> &nbsp;·&nbsp;
   <a href="#visual-showcase">Showcase</a> &nbsp;·&nbsp;
@@ -37,6 +38,20 @@
   <a href="#quick-start">60-Second Setup</a> &nbsp;·&nbsp;
   <a href="#releases--packages">Downloads</a> &nbsp;·&nbsp;
   <a href="#gui-settings--cli-flags">GUI Settings</a>
+</p>
+
+<p align="center">
+  <img src="assets/promo/divider.svg" alt="" width="100%" />
+</p>
+
+<h2 id="live-preview" align="center">See KursorAI in Action</h2>
+
+<p align="center">
+  <img src="assets/promo/kursor-demo.gif" alt="KursorAI Animated Preview — 60 FPS Spiral Launch, Voice HUD & Dual-Monitor Precision Click" width="100%" />
+</p>
+
+<p align="center">
+  <sub>Animated UI preview generated directly from KursorAI's real cursor, logo &amp; spiral trajectory engine (<code>compute_spiral_cursor_pos</code> + <code>render_kursor_cursor_image</code>).</sub>
 </p>
 
 <p align="center">
