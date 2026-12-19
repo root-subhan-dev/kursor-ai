@@ -884,6 +884,11 @@ class KursorSettingsDialog(QDialog):
         self.thinking_combo.addItems(["MINIMAL", "LOW", "MEDIUM", "HIGH"])
         form_perf.addRow("Thinking Level (--thinking):", self.thinking_combo)
 
+        think_hint = QLabel("Keep MINIMAL for reliable instant tool calling (LOW/MEDIUM/HIGH may stall actions).")
+        think_hint.setWordWrap(True)
+        think_hint.setStyleSheet("color: #FDA4AF; font-size: 11px;")
+        form_perf.addRow("", think_hint)
+
         self.fps_spin = QDoubleSpinBox()
         self.fps_spin.setRange(1.0, 30.0)
         self.fps_spin.setSingleStep(0.5)
