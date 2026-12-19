@@ -2,10 +2,11 @@
   <img src="assets/promo/hero-banner.jpg" alt="KursorAI — Real-Time Voice & Vision Desktop Agent for Windows" width="100%" />
 </p>
 
-<h1 align="center">Stop clicking around. Just tell Windows what to do.</h1>
+<h1 align="center">KursorAI — Open-Source AI Computer-Use &amp; Voice Assistant for Windows</h1>
 
 <p align="center">
-  <strong>KursorAI</strong> is an open-source, real-time voice &amp; vision desktop assistant for Windows powered by <strong>Gemini 4 Live</strong> (<code>gemini-4-live</code>), bring-your-own API key (BYOK), and pure Win32 <code>SendInput</code>.
+  <strong>Stop clicking around. Just tell Windows what to do.</strong><br />
+  <strong>KursorAI</strong> is a free, open-source <strong>Windows AI desktop agent</strong> for real-time <strong>voice-controlled PC automation</strong>, screen vision, dual-monitor mouse &amp; keyboard control (Win32 <code>SendInput</code>), browser workflows, and SAP GUI automation — powered by <strong>Gemini 4 Live</strong> (<code>gemini-4-live</code>) with bring-your-own API key (<strong>BYOK</strong>).
 </p>
 
 <p align="center">
