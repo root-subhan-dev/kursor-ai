@@ -13,13 +13,13 @@
   <meta property="og:title" content="KursorAI — Control Windows at the Speed of Voice" />
   <meta property="og:description" content="Free MIT open-source Windows AI desktop agent with 60 FPS spiral cursor, dual-monitor precision, in-app GUI settings, and F9 safety stop." />
   <meta property="og:url" content="https://root-subhan-dev.github.io/kursor-ai/" />
-  <meta property="og:image" content="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg" />
+  <meta property="og:image" content="https://root-subhan-dev.github.io/kursor-ai/assets/hero-banner.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="KursorAI — Real-Time Windows Voice & Vision Agent" />
   <meta name="twitter:description" content="Powered by Gemini 4 Live and pure Win32 SendInput. Bring your own API key, zero telemetry." />
-  <meta name="twitter:image" content="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg" />
+  <meta name="twitter:image" content="https://root-subhan-dev.github.io/kursor-ai/assets/hero-banner.jpg" />
 
-  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" />
+  <link rel="icon" type="image/png" href="assets/kursor-logo.png" />
 
   <!-- Fonts: Space Grotesk (Display) + Inter (Body/UI) + JetBrains Mono (Code/Data) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,7 +44,7 @@
   <header class="site-header" id="siteHeader">
     <nav class="nav container" aria-label="Primary">
       <a href="#top" class="brand" aria-label="KursorAI home">
-        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="28" height="28" />
+        <img src="assets/kursor-logo.png" alt="" width="28" height="28" />
         <span>KursorAI</span>
       </a>
 
@@ -72,7 +72,7 @@
   <!-- Mobile Navigation Drawer -->
   <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
     <div class="mobile-drawer-backdrop" data-close-drawer></div>
-    <nav class="mobile-drawer-panel" aria-label="Mobile navigation">
+    <nav class="mobile-drawer-panel" role="dialog" aria-modal="true" aria-label="Mobile navigation">
       <button class="drawer-close" id="drawerClose" type="button" aria-label="Close navigation menu" data-close-drawer>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -132,7 +132,7 @@
         <div class="hero-stage hero-enter" style="--delay: 150ms">
           <div class="hero-media-frame">
             <img
-              src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg"
+              src="assets/hero-banner.jpg"
               alt="KursorAI crimson cloud emblem, voice waveform pill, and spiral pointer trajectory"
               width="1280"
               height="720"
@@ -142,7 +142,7 @@
           </div>
 
           <a href="#commands" class="hero-hud-chip" aria-label="Jump to interactive command router">
-            <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="24" height="24" />
+            <img src="assets/kursor-logo.png" alt="" width="24" height="24" />
             <div class="hero-hud-copy">
               <span class="hero-hud-state">Live · gemini-4-live</span>
               <span class="hero-hud-line">“Open FBL5N on monitor 2”</span>
@@ -203,16 +203,19 @@
           <div class="window-viewport">
             <img
               id="demoGif"
-              src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/kursor-demo.gif"
+              src="assets/kursor-demo.gif"
               alt="KursorAI animated UI preview showing spiral launch, floating crimson pill HUD, and dual-monitor click"
+              width="768"
+              height="432"
               loading="eager"
             />
-            <canvas id="demoFreezeCanvas" aria-hidden="true"></canvas>
             <img
-              id="demoFallbackImg"
-              class="demo-fallback"
-              src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/dual-monitor-showcase.jpg"
-              alt="Paused frame: KursorAI dual-monitor targeting across asymmetric displays"
+              id="demoPosterImg"
+              class="demo-poster"
+              src="assets/kursor-demo-poster.jpg"
+              alt="Paused frame: KursorAI floating pill HUD clicking Search on Monitor 2 via Win32 SendInput"
+              width="768"
+              height="432"
               hidden
             />
           </div>
@@ -240,7 +243,7 @@
 
         <div class="router-stage reveal" id="cmdPanel" role="tabpanel" aria-labelledby="tab-browser" tabindex="0">
           <div class="router-hud">
-            <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="34" height="34" />
+            <img src="assets/kursor-logo.png" alt="" width="34" height="34" />
             <div class="router-hud-body">
               <span class="router-status" id="simStatus">KursorAI · browser_task</span>
               <strong id="simPrompt">"Open a new tab in Chrome and search the latest AI news."</strong>
@@ -257,7 +260,7 @@
             </div>
             <div class="router-block">
               <span class="router-label">Why it avoids misclicks</span>
-              <p id="simDetail">Focuses your already-open Chrome window and opens a clean new tab — never spawns duplicate browser instances.</p>
+              <p id="simDetail">Focuses your already-open Chrome window and opens a clean new tab, never spawning duplicate browser instances.</p>
             </div>
           </div>
 
@@ -286,36 +289,22 @@
         </div>
 
         <div class="arch-board reveal" id="archBoard">
-          <svg class="arch-wires" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
-            <!-- Input wires to Gemini 4 Live hub -->
-            <path class="wire-base" d="M 240 82 C 310 82, 310 148, 380 148" />
-            <path class="wire-base" d="M 240 218 C 310 218, 310 156, 380 156" />
-            <!-- Hub to 3 output lanes -->
-            <path class="wire-base" d="M 620 148 C 690 148, 690 66, 756 66" />
-            <path class="wire-base" d="M 620 152 L 756 152" />
-            <path class="wire-base" d="M 620 156 C 690 156, 690 238, 756 238" />
-            <!-- Animated signal pulses -->
-            <path class="wire-pulse" d="M 240 82 C 310 82, 310 148, 380 148" />
-            <path class="wire-pulse pulse-d2" d="M 240 218 C 310 218, 310 156, 380 156" />
-            <path class="wire-pulse pulse-d3" d="M 620 148 C 690 148, 690 66, 756 66" />
-            <path class="wire-pulse pulse-d4" d="M 620 152 L 756 152" />
-            <path class="wire-pulse pulse-d5" d="M 620 156 C 690 156, 690 238, 756 238" />
-          </svg>
+          <svg class="arch-wires" id="archWires" aria-hidden="true"></svg>
 
           <div class="arch-col arch-inputs">
-            <div class="arch-node">
+            <div class="arch-node" data-node="mic">
               <strong>Mic Duplex Audio</strong>
               <span>16 kHz input · echo suppression · optional STT</span>
             </div>
-            <div class="arch-node">
+            <div class="arch-node" data-node="vision">
               <strong>Dual-Monitor MSS</strong>
               <span><code>MonitorTile</code> · 32×32 grayscale diff throttle</span>
             </div>
           </div>
 
           <div class="arch-col arch-hub-col">
-            <div class="arch-node arch-hub">
-              <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="36" height="36" />
+            <div class="arch-node arch-hub" data-node="hub">
+              <img src="assets/kursor-logo.png" alt="" width="36" height="36" />
               <strong>Gemini 4 Live</strong>
               <span><code>gemini-4-live</code> · 24 kHz voice out</span>
               <span class="arch-sub">Lock-serialized tool router</span>
@@ -323,15 +312,15 @@
           </div>
 
           <div class="arch-col arch-outputs">
-            <div class="arch-node">
+            <div class="arch-node" data-node="win32">
               <strong>Win32 SendInput</strong>
               <span>Click, drag, scroll, type, hotkey</span>
             </div>
-            <div class="arch-node">
+            <div class="arch-node" data-node="workflow">
               <strong>Workflow Tools</strong>
               <span><code>browser_task</code> · <code>sap_action</code> · <code>fill_form</code></span>
             </div>
-            <div class="arch-node">
+            <div class="arch-node" data-node="delegate">
               <strong>Heavy Delegation</strong>
               <span><code>gemini-4-hydrogen</code> / <code>gemini-3.8-flash</code></span>
             </div>
@@ -356,7 +345,7 @@
         <div class="bento-grid">
           <article class="bento-tile bento-7 spotlight reveal">
             <div class="tile-media">
-              <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/workflow-showcase.jpg" alt="4-stage KursorAI pipeline from live mic to safety shield" loading="lazy" />
+              <img src="assets/workflow-showcase.jpg" alt="4-stage KursorAI pipeline from live mic to safety shield" width="1280" height="720" loading="lazy" />
             </div>
             <div class="tile-body">
               <h3>4-Stage Real-Time Pipeline</h3>
@@ -366,16 +355,16 @@
 
           <article class="bento-tile bento-5 spotlight reveal">
             <div class="tile-media">
-              <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/cursor-showcase.jpg" alt="KursorAI 60 FPS spiral launch and rotating crimson cursor skin" loading="lazy" />
+              <img src="assets/cursor-showcase.jpg" alt="KursorAI 60 FPS spiral launch and rotating crimson cursor skin" width="1280" height="800" loading="lazy" />
             </div>
             <div class="tile-body">
               <h3>24-Frame Rotating Cursor</h3>
               <p>Pre-baked rotated hardware <code>.cur</code> sprites give crisp 15° heading steps with zero double-cursor artifacts.</p>
 
-              <!-- Interactive signature moment: scrub the 24 real 15° hardware cursor steps -->
+              <!-- Interactive signature moment: scrub or auto-spin the 24 real 15° hardware cursor steps -->
               <div class="cursor-lab" aria-label="Interactive 24-frame cursor rotation preview">
                 <div class="cursor-preview-box">
-                  <svg class="cursor-sprite" id="cursorSprite" viewBox="0 0 64 64" width="42" height="42" aria-hidden="true">
+                  <svg class="cursor-sprite" id="cursorSprite" viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
                     <path d="M13 11 L53 32 L13 53 L22 32 Z" fill="none" stroke="#e11d48" stroke-width="8.5" stroke-linejoin="round"/>
                     <path d="M13 11 L53 32 L13 53 L22 32 Z" fill="#18050a" stroke="#fff5f5" stroke-width="4" stroke-linejoin="round"/>
                   </svg>
@@ -383,17 +372,25 @@
                 <div class="cursor-lab-controls">
                   <div class="cursor-lab-meta">
                     <span id="cursorFrameLabel">Frame 01 / 24</span>
-                    <code id="cursorAngleLabel">cur_000.cur · 0°</code>
+                    <div class="cursor-meta-right">
+                      <code id="cursorAngleLabel">cur_000.cur · 0°</code>
+                      <button class="cursor-spin-btn" id="cursorSpinBtn" type="button" aria-pressed="false" aria-label="Auto-rotate cursor frames">
+                        <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                      </button>
+                    </div>
                   </div>
-                  <input
-                    id="cursorSlider"
-                    type="range"
-                    min="0"
-                    max="23"
-                    value="0"
-                    step="1"
-                    aria-label="Inspect cursor rotation frame from 0 to 345 degrees"
-                  />
+                  <div class="slider-hit">
+                    <input
+                      id="cursorSlider"
+                      type="range"
+                      min="0"
+                      max="23"
+                      value="0"
+                      step="1"
+                      aria-label="Inspect cursor rotation frame from 0 to 345 degrees"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -401,11 +398,11 @@
 
           <article class="bento-tile bento-12 bento-split spotlight reveal">
             <div class="tile-media">
-              <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/dual-monitor-showcase.jpg" alt="Mixed-size dual-monitor coordinate mapping with MonitorTile" loading="lazy" />
+              <img src="assets/dual-monitor-showcase.jpg" alt="Mixed-size dual-monitor coordinate mapping with MonitorTile" width="1280" height="720" loading="lazy" />
             </div>
             <div class="tile-body">
               <h3>Mixed-Size Dual-Monitor Precision</h3>
-              <p>Asymmetric laptop + external displays normally break screenshot bots by hundreds of pixels. <code>MonitorTile</code> and <code>composite_norm_to_pixel()</code> map stacked frames directly to exact native coordinates — with automatic cross-monitor fallback grounding when a target sits on your second screen.</p>
+              <p>Asymmetric laptop and external displays normally break screenshot bots by hundreds of pixels. <code>MonitorTile</code> and <code>composite_norm_to_pixel()</code> map stacked frames directly to exact native coordinates, with automatic cross-monitor fallback grounding when a target sits on your second screen.</p>
               <dl class="spec-inline">
                 <div><dt>Capture</dt><dd>1024 px · JPEG 72</dd></div>
                 <div><dt>Default FPS</dt><dd>10.0 FPS diff-throttled</dd></div>
@@ -425,49 +422,52 @@
           <p>Why pure Win32 input, local BYOK credentials, and composite vision beat manual clicks and hosted screenshot bots.</p>
         </div>
 
-        <div class="compare-wrap reveal">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Criteria</th>
-                <th scope="col">Doing it manually</th>
-                <th scope="col">Screenshot bots</th>
-                <th scope="col" class="col-kursor">KursorAI</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Speed &amp; feel</th>
-                <td>Click-by-click, app-by-app</td>
-                <td>Slow, robotic terminal loop</td>
-                <td class="col-kursor">Real-time voice + floating HUD + 60 FPS intro</td>
-              </tr>
-              <tr>
-                <th scope="row">Dual monitors</th>
-                <td>Dragging across screens</td>
-                <td>Drifts on mixed resolutions</td>
-                <td class="col-kursor"><code>MonitorTile</code> composite mapping + fallback</td>
-              </tr>
-              <tr>
-                <th scope="row">Heavy coding tasks</th>
-                <td>Switch apps &amp; copy-paste</td>
-                <td>Fails on long scripts</td>
-                <td class="col-kursor">Auto-delegates to <code>gemini-4-hydrogen</code> / Flash</td>
-              </tr>
-              <tr>
-                <th scope="row">Price &amp; privacy</th>
-                <td>—</td>
-                <td>Monthly fees &amp; cloud proxies</td>
-                <td class="col-kursor">Free MIT · BYO API key · Zero telemetry</td>
-              </tr>
-              <tr>
-                <th scope="row">Crash safety</th>
-                <td>—</td>
-                <td>Leaves apps &amp; cursor stuck</td>
-                <td class="col-kursor"><code>F9</code> stop + <code>WaitForSingleObject</code> restore</td>
-              </tr>
-            </tbody>
-          </table>
+        <p class="scroll-hint" data-for="compareWrap" hidden>Swipe horizontally to view the KursorAI column →</p>
+        <div class="scroll-shadow-wrap" id="compareOuter">
+          <div class="compare-wrap reveal" id="compareWrap" tabindex="0" aria-label="Feature comparison table">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th scope="col">Criteria</th>
+                  <th scope="col">Doing it manually</th>
+                  <th scope="col">Screenshot bots</th>
+                  <th scope="col" class="col-kursor">KursorAI</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Speed &amp; feel</th>
+                  <td>Click-by-click, app-by-app</td>
+                  <td>Slow, robotic terminal loop</td>
+                  <td class="col-kursor">Real-time voice + floating HUD + 60 FPS intro</td>
+                </tr>
+                <tr>
+                  <th scope="row">Dual monitors</th>
+                  <td>Dragging across screens</td>
+                  <td>Drifts on mixed resolutions</td>
+                  <td class="col-kursor"><code>MonitorTile</code> composite mapping + fallback</td>
+                </tr>
+                <tr>
+                  <th scope="row">Heavy coding tasks</th>
+                  <td>Switch apps &amp; copy-paste</td>
+                  <td>Fails on long scripts</td>
+                  <td class="col-kursor">Auto-delegates to <code>gemini-4-hydrogen</code> / Flash</td>
+                </tr>
+                <tr>
+                  <th scope="row">Price &amp; privacy</th>
+                  <td>No extra cost</td>
+                  <td>Monthly fees &amp; cloud proxies</td>
+                  <td class="col-kursor">Free MIT · BYO API key · Zero telemetry</td>
+                </tr>
+                <tr>
+                  <th scope="row">Crash safety</th>
+                  <td>Manual recovery</td>
+                  <td>Leaves apps &amp; cursor stuck</td>
+                  <td class="col-kursor"><code>F9</code> stop + <code>WaitForSingleObject</code> restore</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -495,38 +495,41 @@
           </div>
         </div>
 
-        <div class="table-surface reveal">
-          <table class="settings-table" id="settingsTable">
-            <thead>
-              <tr>
-                <th scope="col">Setting</th>
-                <th scope="col"><code>.env</code> Key</th>
-                <th scope="col">CLI Flag</th>
-                <th scope="col">Default</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr data-cat="models"><td>API Key (masked + Show/Hide)</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_API_KEY">GEMINI_API_KEY</button></td><td>—</td><td>BYOK</td></tr>
-              <tr data-cat="models"><td>Live Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_LIVE_MODEL">GEMINI_LIVE_MODEL</button></td><td>—</td><td><code>gemini-4-live</code></td></tr>
-              <tr data-cat="models"><td>Vision / Heavy Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_VISION_MODEL">GEMINI_VISION_MODEL</button></td><td>—</td><td><code>gemini-4-hydrogen</code></td></tr>
-              <tr data-cat="models"><td>Fast Brain Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_FAST_BRAIN_MODEL">GEMINI_FAST_BRAIN_MODEL</button></td><td>—</td><td><code>gemini-3.8-flash</code></td></tr>
-              <tr data-cat="models"><td>Voice Name</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_VOICE_NAME">GEMINI_VOICE_NAME</button></td><td>—</td><td><code>Puck</code></td></tr>
-              <tr data-cat="perf"><td>Thinking Level</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_THINKING_LEVEL">GEMINI_THINKING_LEVEL</button></td><td><code>--thinking</code></td><td><code>MINIMAL</code></td></tr>
-              <tr data-cat="perf"><td>Screen FPS</td><td><button class="key-copy" type="button" data-copy-text="SCREEN_FPS">SCREEN_FPS</button></td><td><code>--fps</code></td><td><code>10.0</code></td></tr>
-              <tr data-cat="perf"><td>Capture Max Dim / JPEG</td><td><button class="key-copy" type="button" data-copy-text="SCREEN_MAX_DIM">SCREEN_MAX_DIM</button></td><td>—</td><td><code>1024 px / 72</code></td></tr>
-              <tr data-cat="flags"><td>Live Screen Streaming</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_SCREEN">ENABLE_SCREEN</button></td><td><code>--no-screen</code></td><td><code>true</code></td></tr>
-              <tr data-cat="flags"><td>Proactive Video Reactions</td><td><button class="key-copy" type="button" data-copy-text="PROACTIVE_VIDEO">PROACTIVE_VIDEO</button></td><td><code>--proactive-video</code></td><td><code>false</code></td></tr>
-              <tr data-cat="flags"><td>Front-End STT</td><td><button class="key-copy" type="button" data-copy-text="USE_TRANSCRIBE_LIVE">USE_TRANSCRIBE_LIVE</button></td><td><code>--stt / --direct-audio</code></td><td><code>false</code></td></tr>
-              <tr data-cat="flags"><td>Text-Only Mode</td><td><button class="key-copy" type="button" data-copy-text="TEXT_ONLY">TEXT_ONLY</button></td><td><code>--text-only</code></td><td><code>false</code></td></tr>
-              <tr data-cat="flags"><td>Rotating Crimson Cursor</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_CURSOR_SKIN">ENABLE_CURSOR_SKIN</button></td><td><code>--no-cursor-skin</code></td><td><code>true</code></td></tr>
-              <tr data-cat="flags"><td>Floating HUD on Launch</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_HUD">ENABLE_HUD</button></td><td><code>--no-gui</code></td><td><code>true</code></td></tr>
-              <tr data-cat="flags"><td>Confirm Risky Commands</td><td><button class="key-copy" type="button" data-copy-text="CONFIRM_DESTRUCTIVE">CONFIRM_DESTRUCTIVE</button></td><td>—</td><td><code>true</code></td></tr>
-            </tbody>
-          </table>
+        <p class="scroll-hint" data-for="settingsWrap" hidden>Swipe horizontally for CLI flags and defaults →</p>
+        <div class="scroll-shadow-wrap" id="settingsOuter">
+          <div class="table-surface reveal" id="settingsWrap" tabindex="0" aria-label="Settings and CLI flags table">
+            <table class="settings-table" id="settingsTable">
+              <thead>
+                <tr>
+                  <th scope="col">Setting</th>
+                  <th scope="col"><code>.env</code> Key</th>
+                  <th scope="col">CLI Flag</th>
+                  <th scope="col">Default</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-cat="models"><td>API Key (masked + Show/Hide)</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_API_KEY">GEMINI_API_KEY</button></td><td>—</td><td>BYOK</td></tr>
+                <tr data-cat="models"><td>Live Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_LIVE_MODEL">GEMINI_LIVE_MODEL</button></td><td>—</td><td><code>gemini-4-live</code></td></tr>
+                <tr data-cat="models"><td>Vision / Heavy Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_VISION_MODEL">GEMINI_VISION_MODEL</button></td><td>—</td><td><code>gemini-4-hydrogen</code></td></tr>
+                <tr data-cat="models"><td>Fast Brain Model</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_FAST_BRAIN_MODEL">GEMINI_FAST_BRAIN_MODEL</button></td><td>—</td><td><code>gemini-3.8-flash</code></td></tr>
+                <tr data-cat="models"><td>Voice Name</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_VOICE_NAME">GEMINI_VOICE_NAME</button></td><td>—</td><td><code>Puck</code></td></tr>
+                <tr data-cat="perf"><td>Thinking Level</td><td><button class="key-copy" type="button" data-copy-text="GEMINI_THINKING_LEVEL">GEMINI_THINKING_LEVEL</button></td><td><code>--thinking</code></td><td><code>MINIMAL</code></td></tr>
+                <tr data-cat="perf"><td>Screen FPS</td><td><button class="key-copy" type="button" data-copy-text="SCREEN_FPS">SCREEN_FPS</button></td><td><code>--fps</code></td><td><code>10.0</code></td></tr>
+                <tr data-cat="perf"><td>Capture Max Dim / JPEG</td><td><span class="key-pair"><button class="key-copy" type="button" data-copy-text="SCREEN_MAX_DIM">SCREEN_MAX_DIM</button><button class="key-copy" type="button" data-copy-text="JPEG_QUALITY">JPEG_QUALITY</button></span></td><td>—</td><td><code>1024 px / 72</code></td></tr>
+                <tr data-cat="flags"><td>Live Screen Streaming</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_SCREEN">ENABLE_SCREEN</button></td><td><code>--no-screen</code></td><td><code>true</code></td></tr>
+                <tr data-cat="flags"><td>Proactive Video Reactions</td><td><button class="key-copy" type="button" data-copy-text="PROACTIVE_VIDEO">PROACTIVE_VIDEO</button></td><td><code>--proactive-video</code></td><td><code>false</code></td></tr>
+                <tr data-cat="flags"><td>Front-End STT</td><td><button class="key-copy" type="button" data-copy-text="USE_TRANSCRIBE_LIVE">USE_TRANSCRIBE_LIVE</button></td><td><code>--stt</code> / <code>--direct-audio</code></td><td><code>false</code></td></tr>
+                <tr data-cat="flags"><td>Text-Only Mode</td><td><button class="key-copy" type="button" data-copy-text="TEXT_ONLY">TEXT_ONLY</button></td><td><code>--text-only</code></td><td><code>false</code></td></tr>
+                <tr data-cat="flags"><td>Rotating Crimson Cursor</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_CURSOR_SKIN">ENABLE_CURSOR_SKIN</button></td><td><code>--no-cursor-skin</code></td><td><code>true</code></td></tr>
+                <tr data-cat="flags"><td>Floating HUD on Launch</td><td><button class="key-copy" type="button" data-copy-text="ENABLE_HUD">ENABLE_HUD</button></td><td><code>--no-gui</code></td><td><code>true</code></td></tr>
+                <tr data-cat="flags"><td>Confirm Risky Commands</td><td><button class="key-copy" type="button" data-copy-text="CONFIRM_DESTRUCTIVE">CONFIRM_DESTRUCTIVE</button></td><td>—</td><td><code>true</code></td></tr>
+              </tbody>
+            </table>
 
-          <div class="empty-state" id="settingsEmpty" hidden>
-            <p>No flags matched your search.</p>
-            <button class="btn btn-ghost btn-sm" id="clearSearchBtn" type="button">Reset filters</button>
+            <div class="empty-state" id="settingsEmpty" hidden>
+              <p>No flags matched your search.</p>
+              <button class="btn btn-ghost btn-sm" id="clearSearchBtn" type="button">Reset filters</button>
+            </div>
           </div>
         </div>
       </div>
@@ -544,7 +547,7 @@
           <li class="setup-step">
             <span class="step-index">1</span>
             <h3>Download &amp; extract</h3>
-            <p>Unzip the Windows bundle — zero bundled keys or hidden telemetry.</p>
+            <p>Unzip the Windows bundle with zero bundled keys or hidden telemetry.</p>
           </li>
           <li class="setup-step">
             <span class="step-index">2</span>
@@ -621,7 +624,7 @@
             </button>
             <div class="faq-panel" id="faq-1" role="region">
               <div>
-                <p>Yes — 100% free and MIT open source. Plug in your own <code>GEMINI_API_KEY</code> from Google AI Studio, which includes a free tier to get started.</p>
+                <p>Yes, it is 100% free and MIT open source. Plug in your own <code>GEMINI_API_KEY</code> from Google AI Studio, which includes a free tier to get started.</p>
               </div>
             </div>
           </div>
@@ -633,14 +636,14 @@
             </button>
             <div class="faq-panel" id="faq-2" role="region">
               <div>
-                <p>Your API key stays locally inside <code>.env</code> (gitignored). Audio and screen frames stream solely to the Gemini API endpoints authorized by your own key — zero third-party proxies or telemetry.</p>
+                <p>Your API key stays locally inside <code>.env</code> (gitignored). Audio and screen frames stream solely to the Gemini API endpoints authorized by your own key, with zero third-party proxies or telemetry.</p>
               </div>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-3">
-              <span>What if KursorAI crashes — will my Windows cursor stay stuck?</span>
+              <span>What if KursorAI crashes: will my Windows cursor stay stuck?</span>
               <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="faq-panel" id="faq-3" role="region">
@@ -669,7 +672,7 @@
             </button>
             <div class="faq-panel" id="faq-5" role="region">
               <div>
-                <p>Yes — <code>MonitorTile</code> and <code>composite_norm_to_pixel()</code> map asymmetric monitor layouts directly to exact native pixel coordinates with cross-monitor fallback grounding.</p>
+                <p>Yes: <code>MonitorTile</code> and <code>composite_norm_to_pixel()</code> map asymmetric monitor layouts directly to exact native pixel coordinates with cross-monitor fallback grounding.</p>
               </div>
             </div>
           </div>
@@ -681,7 +684,7 @@
     <section class="band band-closing">
       <div class="container">
         <div class="closing-cta reveal">
-          <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="KursorAI emblem" width="64" height="64" />
+          <img src="assets/kursor-logo.png" alt="KursorAI emblem" width="64" height="64" />
           <h2>Control Windows at the speed of voice</h2>
           <p>Download v1.0.0 now, or star the repository to support open-source Windows AI tooling.</p>
           <div class="hero-cta">
@@ -696,7 +699,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="22" height="22" />
+        <img src="assets/kursor-logo.png" alt="" width="22" height="22" />
         <span><strong>KursorAI</strong> · MIT License</span>
       </div>
       <div class="footer-links">
