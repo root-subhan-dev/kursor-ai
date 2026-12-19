@@ -1117,6 +1117,12 @@ def test_save_env_settings_and_config_flags(tmp_path: Path, monkeypatch) -> None
     assert cli_cfg.screen_fps == pytest.approx(12.0)
 
 
+def test_build_live_config_unknown_thinking_falls_back_to_minimal() -> None:
+    cfg = AppConfig(api_key="demo-key", thinking_level="INVALID")
+    live_cfg = build_live_config(cfg)
+    assert live_cfg.thinking_config is None
+
+
 def test_settings_dialog_roundtrip_and_reset(monkeypatch) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     from config import AppConfig
