@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="16" viewBox="0 0 1200 16" fill="none">
+  <defs>
+    <linearGradient id="crimsonLine" x1="0" y1="8" x2="1200" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E11D48" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#E11D48" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#FB7185" stop-opacity="0.95"/>
+      <stop offset="75%" stop-color="#E11D48" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDA4AF" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#E11D48" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="7" width="1200" height="2" rx="1" fill="url(#crimsonLine)"/>
+  <ellipse cx="600" cy="8" rx="46" ry="5" fill="url(#centerGlow)"/>
+  <circle cx="600" cy="8" r="2.6" fill="#FFF1F2"/>
+</svg>
