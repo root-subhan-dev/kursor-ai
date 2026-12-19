@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KursorAI — Control Windows at the Speed of Voice</title>
+  <meta name="description" content="Open-source real-time voice & vision desktop assistant for Windows powered by Gemini 4 Live, bring-your-own API key (BYOK), and pure Win32 SendInput." />
+  <meta name="theme-color" content="#E11D48" />
+
+  <!-- OpenGraph / Social Share Cards -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KursorAI — Control Windows at the Speed of Voice" />
+  <meta property="og:description" content="Free MIT open-source Windows AI desktop agent with 60 FPS spiral cursor, dual-monitor precision, in-app GUI settings, and F9 safety stop." />
+  <meta property="og:url" content="https://root-subhan-dev.github.io/kursor-ai/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="KursorAI — Real-Time Windows Voice & Vision Agent" />
+  <meta name="twitter:description" content="Powered by Gemini 4 Live & pure Win32 SendInput. Bring your own API key, zero telemetry." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg" />
+
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a href="#top" class="brand">
+        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="KursorAI" width="32" height="32" />
+        <span>KursorAI</span>
+      </a>
+      <div class="nav-links">
+        <a href="#preview">Preview</a>
+        <a href="#commands">Commands</a>
+        <a href="#showcase">Showcase</a>
+        <a href="#settings">Settings</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="nav-cta">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/root-subhan-dev/kursor-ai" target="_blank" rel="noopener">★ Star</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip">Download</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <a class="pill-badge reveal" href="https://github.com/root-subhan-dev/kursor-ai/releases/tag/v1.0.0" target="_blank" rel="noopener">
+        <span class="pulse-dot"></span>
+        v1.0.0 Released &nbsp;·&nbsp; Open Source (MIT) &nbsp;·&nbsp; Windows 10 / 11
+      </a>
+
+      <h1 class="reveal">Stop clicking around.<br /><span class="gradient-text">Just tell Windows what to do.</span></h1>
+      <p class="hero-sub reveal">
+        <strong>KursorAI</strong> is a real-time voice &amp; vision desktop assistant powered by
+        <code>gemini-4-live</code>, pure Win32 <code>SendInput</code>, and your own API key.
+        Zero subscriptions. Zero telemetry. Built for speed.
+      </p>
+
+      <div class="hero-actions reveal">
+        <a class="btn btn-primary btn-lg" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+          Download v1.0.0 for Windows
+        </a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/root-subhan-dev/kursor-ai" target="_blank" rel="noopener">
+          View on GitHub
+        </a>
+      </div>
+
+      <div class="pip-bar reveal" role="group" aria-label="Install via pip wheel">
+        <span class="pip-prompt">&gt;</span>
+        <code id="pipCmd">pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl</code>
+        <button class="copy-btn" data-copy-target="pipCmd" type="button">Copy</button>
+      </div>
+
+      <div class="hero-frame glass reveal">
+        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/hero-banner.jpg" alt="KursorAI Hero Banner" loading="eager" />
+      </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <section class="container reveal">
+      <div class="stats glass">
+        <div class="stat">
+          <strong>60 FPS</strong>
+          <span>Spiral Intro &amp; HUD</span>
+        </div>
+        <div class="stat">
+          <strong>$0 Free</strong>
+          <span>MIT Open Source · BYOK</span>
+        </div>
+        <div class="stat">
+          <strong>47 / 47</strong>
+          <span>Windows CI Tests Green</span>
+        </div>
+        <div class="stat">
+          <strong>F9 Stop</strong>
+          <span>Instant Cursor Restore</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Animated Preview -->
+    <section id="preview" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">LIVE ANIMATED PREVIEW</span>
+        <h2>Watch KursorAI move across dual monitors</h2>
+        <p>Rendered directly from KursorAI’s real cursor, crimson cloud emblem, and spiral trajectory engine.</p>
+      </div>
+      <div class="preview-frame glass reveal">
+        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/kursor-demo.gif" alt="KursorAI animated UI preview showing spiral launch, floating pill HUD, and dual-monitor click" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Interactive Voice Command Playground -->
+    <section id="commands" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">TRY SAYING THIS</span>
+        <h2>Real desktop tasks from a single voice prompt</h2>
+        <p>Click a workflow to see how KursorAI routes your command to the fastest tool.</p>
+      </div>
+
+      <div class="tabs reveal" role="tablist" aria-label="Voice command examples">
+        <button class="tab active" type="button" data-cmd="browser" role="tab" aria-selected="true">Browser</button>
+        <button class="tab" type="button" data-cmd="dual" role="tab" aria-selected="false">Dual Monitor</button>
+        <button class="tab" type="button" data-cmd="sap" role="tab" aria-selected="false">SAP GUI</button>
+        <button class="tab" type="button" data-cmd="code" role="tab" aria-selected="false">Heavy Code</button>
+      </div>
+
+      <div class="sim-card glass reveal">
+        <div class="sim-pill">
+          <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="30" height="30" />
+          <div class="sim-pill-text">
+            <span class="sim-status" id="simStatus">KursorAI · browser_task</span>
+            <strong id="simPrompt">"Open a new tab in Chrome and search the latest AI news."</strong>
+          </div>
+          <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="sim-meta">
+          <div>
+            <span class="meta-label">Tool Executed</span>
+            <code id="simTool">browser_task(action="new_tab_search", query="latest AI news")</code>
+          </div>
+          <div>
+            <span class="meta-label">Why It’s Better</span>
+            <p id="simDetail">Focuses your already-open Chrome window and opens a clean new tab — never spawns duplicate browser instances.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Showcase Grid -->
+    <section id="showcase" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">VISUAL SHOWCASE</span>
+        <h2>Crafted to feel like a native flagship app</h2>
+      </div>
+
+      <div class="showcase-grid">
+        <article class="card glass reveal">
+          <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/workflow-showcase.jpg" alt="4-stage KursorAI workflow" loading="lazy" />
+          <div class="card-body">
+            <h3>4-Stage Real-Time Pipeline</h3>
+            <p>Duplex mic audio → diff-throttled dual-monitor vision → lock-serialized Win32 <code>SendInput</code> → <code>F9</code> safety guard.</p>
+          </div>
+        </article>
+        <article class="card glass reveal">
+          <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/cursor-showcase.jpg" alt="60 FPS rotating cursor skin" loading="lazy" />
+          <div class="card-body">
+            <h3>60 FPS Spiral &amp; Rotating Cursor</h3>
+            <p>24 pre-baked rotated hardware <code>.cur</code> frames with zero double-cursor artifacts and a Win32 <code>WaitForSingleObject</code> crash watcher.</p>
+          </div>
+        </article>
+        <article class="card glass reveal span-2">
+          <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/promo/dual-monitor-showcase.jpg" alt="Mixed-size dual-monitor targeting" loading="lazy" />
+          <div class="card-body">
+            <h3>Mixed-Size Dual-Monitor Precision</h3>
+            <p><code>MonitorTile</code> + <code>composite_norm_to_pixel()</code> eliminates coordinate drift across asymmetric monitors, with automatic cross-monitor fallback grounding whenever the target is on your other screen.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Interactive Settings & Flags Explorer -->
+    <section id="settings" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">GUI SETTINGS &amp; CLI FLAGS</span>
+        <h2>Every flag editable right inside the app</h2>
+        <p>Click the <strong>⚙ gear button</strong> on the floating pill (or system tray → <strong>Settings &amp; Flags…</strong>) to customize everything with <strong>Save &amp; Restart</strong>.</p>
+      </div>
+
+      <div class="filter-row reveal">
+        <button class="filter-btn active" type="button" data-filter="all">All</button>
+        <button class="filter-btn" type="button" data-filter="models">Models &amp; Voice</button>
+        <button class="filter-btn" type="button" data-filter="perf">Vision &amp; Speed</button>
+        <button class="filter-btn" type="button" data-filter="flags">Launch Flags</button>
+      </div>
+
+      <div class="table-wrap glass reveal">
+        <table id="settingsTable">
+          <thead>
+            <tr>
+              <th>Setting</th>
+              <th><code>.env</code> Key</th>
+              <th>CLI Flag</th>
+              <th>Default</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="models"><td>API Key (masked + Show/Hide)</td><td><code>GEMINI_API_KEY</code></td><td>—</td><td>BYOK</td></tr>
+            <tr data-cat="models"><td>Live Model</td><td><code>GEMINI_LIVE_MODEL</code></td><td>—</td><td><code>gemini-4-live</code></td></tr>
+            <tr data-cat="models"><td>Vision / Heavy Model</td><td><code>GEMINI_VISION_MODEL</code></td><td>—</td><td><code>gemini-4-hydrogen</code></td></tr>
+            <tr data-cat="models"><td>Fast Brain Model</td><td><code>GEMINI_FAST_BRAIN_MODEL</code></td><td>—</td><td><code>gemini-3.8-flash</code></td></tr>
+            <tr data-cat="models"><td>Voice Name</td><td><code>GEMINI_VOICE_NAME</code></td><td>—</td><td><code>Puck</code></td></tr>
+            <tr data-cat="perf"><td>Thinking Level</td><td><code>GEMINI_THINKING_LEVEL</code></td><td><code>--thinking</code></td><td><code>MINIMAL</code></td></tr>
+            <tr data-cat="perf"><td>Screen FPS</td><td><code>SCREEN_FPS</code></td><td><code>--fps</code></td><td><code>10.0</code></td></tr>
+            <tr data-cat="perf"><td>Capture Max Dim / JPEG</td><td><code>SCREEN_MAX_DIM</code> / <code>JPEG_QUALITY</code></td><td>—</td><td><code>1024 px / 72</code></td></tr>
+            <tr data-cat="flags"><td>Live Screen Streaming</td><td><code>ENABLE_SCREEN</code></td><td><code>--no-screen</code></td><td><code>true</code></td></tr>
+            <tr data-cat="flags"><td>Proactive Video Reactions</td><td><code>PROACTIVE_VIDEO</code></td><td><code>--proactive-video</code></td><td><code>false</code></td></tr>
+            <tr data-cat="flags"><td>Front-End STT</td><td><code>USE_TRANSCRIBE_LIVE</code></td><td><code>--stt / --direct-audio</code></td><td><code>false</code></td></tr>
+            <tr data-cat="flags"><td>Text-Only Mode</td><td><code>TEXT_ONLY</code></td><td><code>--text-only</code></td><td><code>false</code></td></tr>
+            <tr data-cat="flags"><td>Rotating Crimson Cursor</td><td><code>ENABLE_CURSOR_SKIN</code></td><td><code>--no-cursor-skin</code></td><td><code>true</code></td></tr>
+            <tr data-cat="flags"><td>Floating HUD on Launch</td><td><code>ENABLE_HUD</code></td><td><code>--no-gui</code></td><td><code>true</code></td></tr>
+            <tr data-cat="flags"><td>Confirm Risky Commands</td><td><code>CONFIRM_DESTRUCTIVE</code></td><td>—</td><td><code>true</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Download & Setup -->
+    <section id="download" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">60-SECOND SETUP</span>
+        <h2>Download KursorAI v1.0.0</h2>
+        <p>Verified release artifacts with SHA-256 checksums. Bring your own free or paid key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</p>
+      </div>
+
+      <div class="steps reveal">
+        <div class="step glass"><span class="step-num">1</span><h3>Download &amp; Extract</h3><p>Grab the clean Windows bundle below (no bundled keys or telemetry).</p></div>
+        <div class="step glass"><span class="step-num">2</span><h3>Install Requirements</h3><p>Run <code>pip install -r requirements.txt</code> inside your Python 3.11+ venv.</p></div>
+        <div class="step glass"><span class="step-num">3</span><h3>Launch &amp; Speak</h3><p>Double-click <code>KursorAI.exe</code>, paste your <code>GEMINI_API_KEY</code>, and go!</p></div>
+      </div>
+
+      <div class="dl-grid reveal">
+        <a class="dl-card glass primary-dl" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip">
+          <div><strong>KursorAI-v1.0.0-windows.zip</strong><span>Recommended · Full Windows bundle + EXE + assets (981 KB)</span></div>
+          <span class="dl-arrow">↓</span>
+        </a>
+        <a class="dl-card glass" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI.exe">
+          <div><strong>KursorAI.exe</strong><span>Taskbar-pinnable windowless launcher (104 KB)</span></div>
+          <span class="dl-arrow">↓</span>
+        </a>
+        <a class="dl-card glass" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl">
+          <div><strong>kursorai-1.0.0-py3-none-any.whl</strong><span>PEP 621 installable Python wheel (69 KB)</span></div>
+          <span class="dl-arrow">↓</span>
+        </a>
+        <a class="dl-card glass" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">
+          <div><strong>SHA256SUMS.txt</strong><span>Verify integrity of every release file (363 B)</span></div>
+          <span class="dl-arrow">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head reveal">
+        <span class="eyebrow">FAQ</span>
+        <h2>Quick answers before you download</h2>
+      </div>
+
+      <div class="faq reveal">
+        <details open>
+          <summary>Is KursorAI really free?</summary>
+          <p>Yes — 100% free and MIT open source. You simply plug in your own <code>GEMINI_API_KEY</code> from Google AI Studio (which offers a free tier to get started).</p>
+        </details>
+        <details>
+          <summary>Where does my API key and screen data go?</summary>
+          <p>Your API key is stored locally inside <code>.env</code> (gitignored). Audio and screen frames stream directly to the Gemini API endpoints authorized by your own key — zero third-party proxy servers or hidden telemetry.</p>
+        </details>
+        <details>
+          <summary>What if KursorAI crashes — will my Windows cursor stay stuck?</summary>
+          <p>No. A lightweight Win32 <code>WaitForSingleObject</code> watcher runs separately and automatically restores your default Windows cursor even if the main process is hard-killed.</p>
+        </details>
+        <details>
+          <summary>How do I stop an action immediately?</summary>
+          <p>Press <strong>F9</strong> anytime or click the crimson stop square on the floating pill bar. Destructive shell commands also ask for confirmation when <code>CONFIRM_DESTRUCTIVE=true</code>.</p>
+        </details>
+        <details>
+          <summary>Does it work on mixed-size dual monitors?</summary>
+          <p>Yes — <code>MonitorTile</code> and <code>composite_norm_to_pixel()</code> map asymmetric monitor layouts directly to exact native pixel coordinates with cross-monitor fallback grounding.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section container">
+      <div class="cta-box glass reveal">
+        <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="KursorAI Emblem" width="76" height="76" />
+        <h2>Ready to control Windows at the speed of voice?</h2>
+        <p>Download v1.0.0 now, or drop a star to support open-source Windows AI tooling.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip">Download v1.0.0</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/root-subhan-dev/kursor-ai" target="_blank" rel="noopener">★ Star on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <div class="footer-left">
+      <img src="https://raw.githubusercontent.com/root-subhan-dev/kursor-ai/main/assets/kursor_logo.png" alt="" width="24" height="24" />
+      <span><strong>KursorAI</strong> · Released under the MIT License</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/root-subhan-dev/kursor-ai" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/root-subhan-dev/kursor-ai/releases" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/root-subhan-dev/kursor-ai/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      <a href="https://github.com/root-subhan-dev/kursor-ai/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
