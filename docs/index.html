@@ -3,21 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KursorAI — Control Windows at the Speed of Voice</title>
-  <meta name="description" content="Open-source real-time voice and vision desktop assistant for Windows powered by Gemini 4 Live, bring-your-own API key (BYOK), and pure Win32 SendInput." />
+  <title>KursorAI — Open-Source AI Computer-Use &amp; Voice Assistant for Windows</title>
+  <meta name="description" content="KursorAI is a free open-source AI computer-use and voice-controlled desktop assistant for Windows 10/11 powered by Gemini 4 Live, dual-monitor vision, Win32 SendInput, and BYOK." />
+  <meta name="keywords" content="KursorAI, AI computer use Windows, open source computer use agent, Gemini 4 Live desktop assistant, voice controlled Windows PC, Windows GUI automation, Python Win32 SendInput, dual monitor AI automation, SAP GUI voice automation, BYOK AI assistant, PySide6 floating HUD, real-time voice and vision agent" />
+  <meta name="author" content="root-subhan-dev" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://root-subhan-dev.github.io/kursor-ai/" />
   <meta name="theme-color" content="#070709" />
   <meta name="color-scheme" content="dark" />
 
   <!-- OpenGraph / Social Share Cards -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="KursorAI — Control Windows at the Speed of Voice" />
+  <meta property="og:site_name" content="KursorAI" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="KursorAI — Open-Source AI Computer-Use &amp; Voice Assistant for Windows" />
   <meta property="og:description" content="Free MIT open-source Windows AI desktop agent with 60 FPS spiral cursor, dual-monitor precision, in-app GUI settings, and F9 safety stop." />
   <meta property="og:url" content="https://root-subhan-dev.github.io/kursor-ai/" />
   <meta property="og:image" content="https://root-subhan-dev.github.io/kursor-ai/assets/hero-banner.jpg" />
+  <meta property="og:image:alt" content="KursorAI crimson obsidian hero banner showing floating waveform pill and dart cursor" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KursorAI — Real-Time Windows Voice & Vision Agent" />
-  <meta name="twitter:description" content="Powered by Gemini 4 Live and pure Win32 SendInput. Bring your own API key, zero telemetry." />
+  <meta name="twitter:title" content="KursorAI — AI Computer-Use &amp; Voice Agent for Windows" />
+  <meta name="twitter:description" content="Control Windows 10/11 at the speed of voice. Powered by Gemini 4 Live and pure Win32 SendInput. Bring your own API key, zero telemetry." />
   <meta name="twitter:image" content="https://root-subhan-dev.github.io/kursor-ai/assets/hero-banner.jpg" />
+  <meta name="twitter:image:alt" content="KursorAI Windows voice and vision desktop agent preview" />
+
+  <!-- Structured Data: SoftwareApplication & FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "KursorAI",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "1.0.0",
+        "description": "Free open-source real-time AI computer-use and voice-controlled desktop assistant for Windows powered by Gemini 4 Live, dual-monitor vision, and pure Win32 SendInput.",
+        "url": "https://root-subhan-dev.github.io/kursor-ai/",
+        "downloadUrl": "https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip",
+        "codeRepository": "https://github.com/root-subhan-dev/kursor-ai",
+        "license": "https://opensource.org/licenses/MIT",
+        "image": "https://root-subhan-dev.github.io/kursor-ai/assets/hero-banner.jpg",
+        "author": {
+          "@type": "Person",
+          "name": "root-subhan-dev",
+          "url": "https://github.com/root-subhan-dev"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Real-time voice and screen vision powered by Gemini 4 Live",
+          "Pure Win32 SendInput mouse and keyboard automation",
+          "Mixed-size dual-monitor composite coordinate targeting",
+          "In-app GUI settings dialog for all launch flags and .env options",
+          "Browser tab control, SAP GUI T-code workflows, and heavy task delegation",
+          "60 FPS spiral launch animation and auto-restoring cursor crash watcher",
+          "Dedicated F9 emergency stop and bring-your-own API key (BYOK)"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is KursorAI really free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, it is 100% free and MIT open source. Plug in your own GEMINI_API_KEY from Google AI Studio, which includes a free tier to get started."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where do my API key and screen frames go?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Your API key stays locally inside .env (gitignored). Audio and screen frames stream solely to the Gemini API endpoints authorized by your own key, with zero third-party proxies or telemetry."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What if KursorAI crashes: will my Windows cursor stay stuck?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. A separate zero-CPU Win32 WaitForSingleObject watcher automatically restores your default Windows cursor even if the main process is hard-killed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I stop an action immediately?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Press F9 anytime or click the crimson stop square on the floating pill bar. Risky shell commands prompt for confirmation whenever CONFIRM_DESTRUCTIVE=true."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work on mixed-size dual monitors?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes: MonitorTile and composite_norm_to_pixel() map asymmetric monitor layouts directly to exact native pixel coordinates with cross-monitor fallback grounding."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
   <link rel="icon" type="image/png" href="assets/kursor-logo.png" />
 
