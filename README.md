@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://root-subhan-dev.github.io/kursor-ai/"><img src="https://img.shields.io/badge/Website-Live%20Demo-E11D48?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Website" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-E11D48?style=for-the-badge" alt="MIT License" /></a>
   <a href="https://github.com/root-subhan-dev/kursor-ai/releases/latest"><img src="https://img.shields.io/github/v/release/root-subhan-dev/kursor-ai?style=for-the-badge&color=BE123C&label=Release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0F172A?style=for-the-badge&logo=windows&logoColor=FB7185" alt="Windows 10/11" />
@@ -30,6 +31,7 @@
 </p>
 
 <p align="center">
+  <a href="https://root-subhan-dev.github.io/kursor-ai/"><strong>Official Website</strong></a> &nbsp;·&nbsp;
   <a href="#live-preview">Live Preview</a> &nbsp;·&nbsp;
   <a href="#why-kursorai">Why KursorAI</a> &nbsp;·&nbsp;
   <a href="#try-saying-this">Try Saying This</a> &nbsp;·&nbsp;
