@@ -23,22 +23,36 @@ def is_destructive_command(command: str) -> bool:
     return any(pattern.search(command) for pattern in _DESTRUCTIVE_PATTERNS)
 
 
+def _match_key_name(key: keyboard.Key | keyboard.KeyCode | None, name: str) -> bool:
+    """Return True if a pynput key event matches a configured hotkey name (e.g. 'f8', 'space')."""
+    if key is None:
+        return False
+    target = (name or "f8").strip().lower().split("+")[-1]
+    if isinstance(key, keyboard.Key):
+        return key.name.lower() == target
+    ch = getattr(key, "char", None)
+    return bool(ch and ch.lower() == target)
+
+
 class SafetyController:
-    """Coordinates emergency stop (double-Esc or F9) and user confirmations."""
+    """Coordinates emergency stop (F9), optional Push-to-Talk hotkey, and user confirmations."""
 
     def __init__(
         self,
         *,
         confirm_destructive: bool = True,
         on_abort: Callable[[], None] | None = None,
+        ptt_hotkey: str = "f8",
     ) -> None:
         self.confirm_destructive = confirm_destructive
         self.on_abort = on_abort
+        self.ptt_hotkey = (ptt_hotkey or "f8").strip().lower()
         self.abort_event = threading.Event()
+        self.ptt_held = threading.Event()
         self._listener: keyboard.Listener | None = None
 
     def start_hotkey_listener(self) -> None:
-        """Start background listener for dedicated F9 emergency stop."""
+        """Start background listener for dedicated F9 emergency stop and Push-to-Talk key."""
         if self._listener is not None:
             return
 
@@ -46,12 +60,23 @@ class SafetyController:
             if key == keyboard.Key.f9:
                 self.trigger_abort("F9 pressed")
                 return
+            if _match_key_name(key, self.ptt_hotkey):
+                self.ptt_held.set()
 
-        self._listener = keyboard.Listener(on_press=on_press, daemon=True)
+        def on_release(key: keyboard.Key | keyboard.KeyCode | None) -> None:
+            if _match_key_name(key, self.ptt_hotkey):
+                self.ptt_held.clear()
+
+        self._listener = keyboard.Listener(
+            on_press=on_press,
+            on_release=on_release,
+            daemon=True,
+        )
         self._listener.start()
 
     def stop_hotkey_listener(self) -> None:
         """Stop the global hotkey listener if running."""
+        self.ptt_held.clear()
         if self._listener is not None:
             self._listener.stop()
             self._listener = None
