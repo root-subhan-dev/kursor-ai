@@ -14,9 +14,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Runtime logs (may contain screen/session transcripts or app inputs)
+# Runtime logs & local SQLite memory/macros (private user data)
 logs/
 *.log
+data/
+*.db
 
 # Local cursor marker & auto-generated cursor sprite assets
 assets/.cursor_active
