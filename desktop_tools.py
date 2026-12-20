@@ -608,6 +608,67 @@ def get_live_tool_declarations() -> list[types.Tool]:
                 required=["goal"],
             ),
         ),
+        types.FunctionDeclaration(
+            name="remember_fact",
+            description=(
+                "Save a user preference, frequent SAP T-code, folder path, or alias locally in SQLite memory."
+            ),
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "key": types.Schema(type=types.Type.STRING, description="Short identifier (e.g. 'default_company_code')."),
+                    "value": types.Schema(type=types.Type.STRING, description="Value to remember locally."),
+                },
+                required=["key", "value"],
+            ),
+        ),
+        types.FunctionDeclaration(
+            name="recall_memory",
+            description="Search saved local memory facts/preferences (leave query empty to list recent).",
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "query": types.Schema(type=types.Type.STRING, description="Optional search term."),
+                },
+            ),
+        ),
+        types.FunctionDeclaration(
+            name="save_macro",
+            description=(
+                "Save a reusable multi-step voice macro locally (e.g. 'morning setup'). "
+                "steps_json must be a JSON array of {\"tool\": \"...\", \"args\": {...}} objects."
+            ),
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "name": types.Schema(type=types.Type.STRING, description="Macro name (e.g. 'morning setup')."),
+                    "steps_json": types.Schema(type=types.Type.STRING, description="JSON array of tool steps."),
+                    "description": types.Schema(type=types.Type.STRING, description="Optional short description."),
+                },
+                required=["name", "steps_json"],
+            ),
+        ),
+        types.FunctionDeclaration(
+            name="run_macro",
+            description="Run a saved multi-step voice macro by name sequentially.",
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "name": types.Schema(type=types.Type.STRING, description="Macro name to run."),
+                },
+                required=["name"],
+            ),
+        ),
+        types.FunctionDeclaration(
+            name="list_macros",
+            description="List all saved local voice macros.",
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(type=types.Type.OBJECT, properties={}),
+        ),
     ]
     return [types.Tool(function_declarations=declarations)]
 
@@ -669,14 +730,56 @@ _SINGLE_INSTANCE_FOCUS_TERMS: dict[str, tuple[str, ...]] = {
     "firefox": ("mozilla firefox", "firefox"),
     "vscode": ("visual studio code", "code"),
     "vs code": ("visual studio code", "code"),
-    "sap": ("sap logon", "sap gui", "saplogon"),
-    "sap gui": ("sap logon", "sap gui", "saplogon"),
-    "sap logon": ("sap logon", "sap gui", "saplogon"),
+    "sap": ("sap logon", "sap gui", "saplogon", "saplgpad"),
+    "sap gui": ("sap logon", "sap gui", "saplogon", "saplgpad"),
+    "sap logon": ("sap logon", "sap gui", "saplogon", "saplgpad"),
     "spotify": ("spotify",),
     "discord": ("discord",),
     "whatsapp": ("whatsapp",),
     "teams": ("microsoft teams", "teams"),
 }
+
+
+_SAP_TARGETS = frozenset({"sap", "sap gui", "sap logon"})
+_SAP_PROCESS_NAMES = frozenset({
+    "saplogon.exe",
+    "saplgpad.exe",
+    "sapgui.exe",
+    "sapshcut.exe",
+    "nwbc.exe",
+})
+_NON_SAP_TITLE_SUFFIXES = (
+    " - google chrome",
+    " - microsoft edge",
+    " - mozilla firefox",
+    " - brave",
+    " - opera",
+    " - vivaldi",
+    " - visual studio code",
+    " - cursor",
+    " - notepad",
+    " - file explorer",
+    " - powershell",
+    " - windows powershell",
+)
+
+
+def _matches_window_target(
+    cleaned: str,
+    title: str,
+    proc_name: str,
+    keywords: tuple[str, ...],
+) -> bool:
+    """Return True if a window matches `target`, preventing unrelated apps from hijacking SAP."""
+    proc_low = proc_name.lower()
+    title_low = title.lower()
+    if cleaned in _SAP_TARGETS:
+        if proc_low:
+            if proc_low not in _SAP_PROCESS_NAMES and not proc_low.startswith("sap"):
+                return False
+        elif any(title_low.endswith(sfx) for sfx in _NON_SAP_TITLE_SUFFIXES):
+            return False
+    return any(k in title_low or k in proc_low for k in keywords)
 
 
 def _focus_existing_window(target: str) -> tuple[bool, str]:
@@ -718,8 +821,7 @@ def _focus_existing_window(target: str) -> tuple[bool, str]:
                 finally:
                     kernel32.CloseHandle(hproc)
 
-            title_low = title.lower()
-            if any(k in title_low or k in proc_name for k in keywords):
+            if _matches_window_target(cleaned, title, proc_name, keywords):
                 matches.append((int(hwnd), title))
             return True
 
@@ -841,6 +943,8 @@ class DesktopToolkit:
         get_monitors: Callable[[], list[MonitorInfo]] | None = None,
         get_screen_tiles: Callable[[], Sequence[MonitorTile]] | None = None,
         input_backend: Any | None = None,
+        memory_store: Any | None = None,
+        on_target_flash: Callable[[int, int], None] | None = None,
     ) -> None:
         self.safety = safety
         self.client = client
@@ -851,6 +955,8 @@ class DesktopToolkit:
         self.get_monitors = get_monitors
         self.get_screen_tiles = get_screen_tiles
         self.input = input_backend if input_backend is not None else win32_input
+        self.memory_store = memory_store
+        self.on_target_flash = on_target_flash
         self._dedup_lock = threading.Lock()
         self._input_lock = threading.Lock()
         self._recent_actions: dict[str, float] = {}
@@ -918,6 +1024,11 @@ class DesktopToolkit:
             "scroll_screen": self._scroll_screen,
             "get_active_window": self._get_active_window,
             "visual_computer_task": self._visual_computer_task,
+            "remember_fact": self._remember_fact,
+            "recall_memory": self._recall_memory,
+            "save_macro": self._save_macro,
+            "run_macro": self._run_macro,
+            "list_macros": self._list_macros,
         }
         handler = handlers.get(name)
         if handler is None:
@@ -1154,6 +1265,11 @@ class DesktopToolkit:
             return {"ok": False, "error": guard}
         btn = (button or "left").strip().lower()
         cnt = max(1, int(clicks or 1))
+        if self.on_target_flash is not None:
+            try:
+                self.on_target_flash(int(px), int(py))
+            except Exception:
+                pass
         err = self.input.mouse_click(px, py, button=btn, clicks=cnt)
         if err:
             return {"ok": False, "error": err}
@@ -1725,3 +1841,76 @@ class DesktopToolkit:
             "summary": getattr(interaction, "output_text", "") or "Visual steps completed.",
             "actions_taken": actions_taken,
         }
+
+    def _get_memory_store(self) -> Any:
+        if self.memory_store is None:
+            from memory_macros import MemoryMacroStore
+
+            self.memory_store = MemoryMacroStore()
+        return self.memory_store
+
+    def _remember_fact(self, key: str, value: str) -> dict[str, Any]:
+        return self._get_memory_store().remember(key, value)
+
+    def _recall_memory(self, query: str = "") -> dict[str, Any]:
+        items = self._get_memory_store().recall(query)
+        return {"ok": True, "count": len(items), "items": items}
+
+    def _save_macro(self, name: str, steps_json: str, description: str = "") -> dict[str, Any]:
+        try:
+            steps = json.loads(steps_json)
+        except json.JSONDecodeError as exc:
+            return {"ok": False, "error": f"Invalid steps_json: {exc}"}
+        return self._get_memory_store().save_macro(name, steps, description=description)
+
+    def _list_macros(self) -> dict[str, Any]:
+        macros = self._get_memory_store().list_macros()
+        return {"ok": True, "count": len(macros), "macros": macros}
+
+    def _run_macro(self, name: str) -> dict[str, Any]:
+        store = self._get_memory_store()
+        macro = store.get_macro(name)
+        if macro is None:
+            return {"ok": False, "error": f"Macro '{name}' not found."}
+        allowed_handlers = {
+            "open_app": self._open_app,
+            "sap_action": self._sap_action,
+            "fill_form": self._fill_form,
+            "browser_task": self._browser_task,
+            "close_app": self._close_app,
+            "click_element": self._click_element,
+            "type_in_element": self._type_in_element,
+            "press_hotkey": self._press_hotkey,
+            "press_key": self._press_key,
+            "type_text": self._type_text,
+            "scroll_screen": self._scroll_screen,
+            "run_powershell": self._run_powershell,
+        }
+        step_results: list[dict[str, Any]] = []
+        for idx, step in enumerate(macro["steps"], start=1):
+            if self.safety.abort_event.is_set():
+                return {"ok": False, "error": "Aborted by safety stop.", "steps": step_results}
+            tool_name = str(step.get("tool", "")).strip()
+            tool_args = dict(step.get("args") or {})
+            if tool_name == "wait":
+                secs = max(0.0, min(10.0, float(tool_args.get("seconds", 0.5))))
+                time.sleep(secs)
+                step_results.append({"step": idx, "tool": "wait", "ok": True, "seconds": secs})
+                continue
+            fn = allowed_handlers.get(tool_name)
+            if fn is None:
+                return {
+                    "ok": False,
+                    "error": f"Step {idx}: unsupported macro tool '{tool_name}'.",
+                    "steps": step_results,
+                }
+            res = fn(**tool_args)
+            step_results.append({"step": idx, "tool": tool_name, "ok": bool(res.get("ok")), "result": res})
+            if not res.get("ok"):
+                return {
+                    "ok": False,
+                    "error": f"Macro '{macro['name']}' stopped at step {idx} ({tool_name}): {res.get('error')}",
+                    "steps": step_results,
+                }
+            time.sleep(0.15)
+        return {"ok": True, "macro": macro["name"], "steps_executed": len(step_results), "steps": step_results}
