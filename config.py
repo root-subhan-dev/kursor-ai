@@ -5,14 +5,28 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_ENV_PATH = PROJECT_ROOT / ".env"
 
-load_dotenv(DEFAULT_ENV_PATH)
+load_dotenv(DEFAULT_ENV_PATH, encoding="utf-8-sig")
 
 _TRUE_SET = {"1", "true", "yes", "on"}
+
+LANGUAGE_PRESETS: dict[str, tuple[str, ...]] = {
+    "hinglish": ("hi-IN", "en-IN"),
+    "hindi": ("hi-IN",),
+    "english": ("en-US", "en-IN"),
+}
+
+LANGUAGE_INSTRUCTIONS: dict[str, str] = {
+    "hinglish": "Reply naturally in concise Hinglish (mix of Hindi and English) matching the user.",
+    "hindi": "Reply concisely in clear Hindi (Devanagari script) matching the user.",
+    "english": "Reply concisely in clear, natural English.",
+}
+
+LISTEN_MODES = ("always", "push_to_talk", "wake_word")
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -25,16 +39,13 @@ def _env_bool(name: str, default: bool) -> bool:
 def read_env_map(env_path: Path | None = None) -> dict[str, str]:
     """Read key=value pairs from a .env file without modifying os.environ."""
     path = env_path or DEFAULT_ENV_PATH
-    result: dict[str, str] = {}
     if not path.exists():
-        return result
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            continue
-        k, v = stripped.split("=", 1)
-        result[k.strip()] = v.strip()
-    return result
+        return {}
+    return {
+        k: v
+        for k, v in dotenv_values(path, encoding="utf-8-sig").items()
+        if k and v is not None
+    }
 
 
 def save_env_settings(updates: dict[str, str], env_path: Path | None = None) -> Path:
@@ -42,9 +53,9 @@ def save_env_settings(updates: dict[str, str], env_path: Path | None = None) -> 
     path = env_path or DEFAULT_ENV_PATH
     example_path = PROJECT_ROOT / ".env.example"
     if path.exists():
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
     elif example_path.exists():
-        lines = example_path.read_text(encoding="utf-8").splitlines()
+        lines = example_path.read_text(encoding="utf-8-sig").splitlines()
     else:
         lines = []
 
@@ -112,6 +123,11 @@ class AppConfig:
     enable_screen: bool = True
     enable_hud: bool = True
     enable_cursor_skin: bool = True
+    listen_mode: str = "always"
+    ptt_hotkey: str = "f8"
+    wake_word: str = "hey kursor"
+    language_preset: str = "hinglish"
+    caption_mode: bool = False
 
     def to_env_dict(self) -> dict[str, str]:
         """Serialize GUI-editable settings to .env key/value strings."""
@@ -133,6 +149,11 @@ class AppConfig:
             "ENABLE_HUD": "true" if self.enable_hud else "false",
             "ENABLE_CURSOR_SKIN": "true" if self.enable_cursor_skin else "false",
             "CONFIRM_DESTRUCTIVE": "true" if self.confirm_destructive else "false",
+            "LISTEN_MODE": self.listen_mode,
+            "PTT_HOTKEY": self.ptt_hotkey,
+            "WAKE_WORD": self.wake_word,
+            "LANGUAGE_PRESET": self.language_preset,
+            "CAPTION_MODE": "true" if self.caption_mode else "false",
         }
 
     @classmethod
@@ -147,6 +168,9 @@ class AppConfig:
         thinking_level: str | None = None,
         proactive_video: bool | None = None,
         use_transcribe_live: bool | None = None,
+        listen_mode: str | None = None,
+        language_preset: str | None = None,
+        caption_mode: bool | None = None,
     ) -> "AppConfig":
         """Build configuration from environment variables with optional CLI overrides."""
         api_key = (
@@ -156,6 +180,16 @@ class AppConfig:
         ).strip()
         if api_key == "your_gemini_api_key_here":
             api_key = ""
+        resolved_lang = (
+            language_preset or os.getenv("LANGUAGE_PRESET", "hinglish")
+        ).strip().lower()
+        if resolved_lang not in LANGUAGE_PRESETS:
+            resolved_lang = "hinglish"
+        resolved_mode = (
+            listen_mode or os.getenv("LISTEN_MODE", "always")
+        ).strip().lower()
+        if resolved_mode not in LISTEN_MODES:
+            resolved_mode = "always"
         return cls(
             api_key=api_key,
             live_model=os.getenv("GEMINI_LIVE_MODEL", "gemini-4-live").strip(),
@@ -179,6 +213,7 @@ class AppConfig:
                 if use_transcribe_live is not None
                 else _env_bool("USE_TRANSCRIBE_LIVE", False)
             ),
+            transcribe_languages=LANGUAGE_PRESETS[resolved_lang],
             screen_fps=(
                 screen_fps
                 if screen_fps is not None
@@ -203,4 +238,84 @@ class AppConfig:
                 if enable_cursor_skin is not None
                 else _env_bool("ENABLE_CURSOR_SKIN", True)
             ),
+            listen_mode=resolved_mode,
+            ptt_hotkey=os.getenv("PTT_HOTKEY", "f8").strip().lower() or "f8",
+            wake_word=os.getenv("WAKE_WORD", "hey kursor").strip().lower() or "hey kursor",
+            language_preset=resolved_lang,
+            caption_mode=(
+                caption_mode
+                if caption_mode is not None
+                else _env_bool("CAPTION_MODE", False)
+            ),
+        )
+
+    @classmethod
+    def from_env_file(
+        cls,
+        env_path: Path | None = None,
+        *,
+        fallback: "AppConfig | None" = None,
+    ) -> "AppConfig":
+        """Read the latest values directly from .env without stale process env shadowing."""
+        env = read_env_map(env_path)
+        base = fallback if fallback is not None else cls(api_key="")
+
+        def _get(key: str, default: str) -> str:
+            val = env.get(key)
+            if val is None or val.strip() == "":
+                return default
+            return val.strip()
+
+        def _get_bool(key: str, default: bool) -> bool:
+            val = env.get(key)
+            if val is None or val.strip() == "":
+                return default
+            return val.strip().lower() in _TRUE_SET
+
+        api_key = _get("GEMINI_API_KEY", _get("GOOGLE_API_KEY", base.api_key))
+        if api_key == "your_gemini_api_key_here":
+            api_key = ""
+        try:
+            fps = float(_get("SCREEN_FPS", f"{base.screen_fps:g}"))
+        except ValueError:
+            fps = base.screen_fps
+        try:
+            max_dim = int(_get("SCREEN_MAX_DIM", str(base.screen_max_dim)))
+        except ValueError:
+            max_dim = base.screen_max_dim
+        try:
+            jpeg_q = int(_get("JPEG_QUALITY", str(base.jpeg_quality)))
+        except ValueError:
+            jpeg_q = base.jpeg_quality
+
+        resolved_lang = _get("LANGUAGE_PRESET", base.language_preset).lower()
+        if resolved_lang not in LANGUAGE_PRESETS:
+            resolved_lang = "hinglish"
+        resolved_mode = _get("LISTEN_MODE", base.listen_mode).lower()
+        if resolved_mode not in LISTEN_MODES:
+            resolved_mode = "always"
+        return cls(
+            api_key=api_key,
+            live_model=_get("GEMINI_LIVE_MODEL", base.live_model),
+            transcribe_model=_get("GEMINI_TRANSCRIBE_MODEL", base.transcribe_model),
+            vision_model=_get("GEMINI_VISION_MODEL", base.vision_model),
+            fast_brain_model=_get("GEMINI_FAST_BRAIN_MODEL", base.fast_brain_model),
+            voice_name=_get("GEMINI_VOICE_NAME", base.voice_name),
+            thinking_level=_get("GEMINI_THINKING_LEVEL", base.thinking_level).upper(),
+            proactive_video=_get_bool("PROACTIVE_VIDEO", base.proactive_video),
+            use_transcribe_live=_get_bool("USE_TRANSCRIBE_LIVE", base.use_transcribe_live),
+            transcribe_languages=LANGUAGE_PRESETS[resolved_lang],
+            screen_fps=fps,
+            screen_max_dim=max_dim,
+            jpeg_quality=jpeg_q,
+            confirm_destructive=_get_bool("CONFIRM_DESTRUCTIVE", base.confirm_destructive),
+            text_only=_get_bool("TEXT_ONLY", base.text_only),
+            enable_screen=_get_bool("ENABLE_SCREEN", base.enable_screen),
+            enable_hud=_get_bool("ENABLE_HUD", base.enable_hud),
+            enable_cursor_skin=_get_bool("ENABLE_CURSOR_SKIN", base.enable_cursor_skin),
+            listen_mode=resolved_mode,
+            ptt_hotkey=_get("PTT_HOTKEY", base.ptt_hotkey).lower(),
+            wake_word=_get("WAKE_WORD", base.wake_word).lower(),
+            language_preset=resolved_lang,
+            caption_mode=_get_bool("CAPTION_MODE", base.caption_mode),
         )
