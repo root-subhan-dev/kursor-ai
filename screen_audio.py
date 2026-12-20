@@ -118,7 +118,21 @@ def get_all_monitors() -> list[MonitorInfo]:
 
 _THREAD_LOCAL = threading.local()
 _CAPTURE_LOCK = threading.Lock()
-_CAPTURE_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="kursor-capture")
+
+
+def _init_capture_thread_com() -> None:
+    """Initialize capture worker thread in MTA apartment to prevent 0x8001010d COM notices."""
+    try:
+        ctypes.windll.ole32.CoInitializeEx(None, 0x0)  # COINIT_MULTITHREADED
+    except Exception:
+        pass
+
+
+_CAPTURE_EXECUTOR = ThreadPoolExecutor(
+    max_workers=1,
+    thread_name_prefix="kursor-capture",
+    initializer=_init_capture_thread_com,
+)
 _TEMPLATE_CACHE: dict[tuple[tuple[int, int, int, int, bool], ...], tuple[Image.Image, list[tuple[int, int, int]]]] = {}
 
 
