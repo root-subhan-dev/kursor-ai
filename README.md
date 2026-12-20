@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.0.0 for Windows" height="52" /></a>
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/KursorAI-v1.2.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.2.0 for Windows" height="52" /></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/tag/v1.0.0"><img src="assets/promo/btn-wheel.svg" alt="Install via Wheel" height="52" /></a>
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/tag/v1.2.0"><img src="assets/promo/btn-wheel.svg" alt="Install via Wheel" height="52" /></a>
   &nbsp;&nbsp;
   <a href="https://github.com/root-subhan-dev/kursor-ai"><img src="assets/promo/btn-star.svg" alt="Star on GitHub" height="52" /></a>
 </p>
@@ -158,6 +158,11 @@
 | **Browser Automation** | `browser_task` supports `new_tab_search`, `new_tab`, `open_url`, `close_tab`, and `focus` on your already-open browser window without spawning duplicate instances. |
 | **SAP GUI Workflows** | `sap_action` handles `run_tcode` (`Ctrl+/` + `/n<TCODE>`), `execute` (`F8`), `matchcode` (`F4`), `back` (`F3`), `cancel` (`F12`), and `save` (`Ctrl+S`), paired with sequential `fill_form`. |
 | **Heavy Task Delegation** | `delegate_heavy_task` routes coding, scripting, and long-form writing to `gemini-4-hydrogen` or `gemini-3.8-flash` with automatic failover — pasting into the active window or saving to disk. |
+| **Voice Macros &amp; SQLite Memory** | Save &amp; replay multi-step routines (`save_macro` / `run_macro` / `list_macros`) and remember user preferences/T-codes locally (`remember_fact` / `recall_memory` in gitignored `data/kursor_memory.db`). |
+| **Wake Word &amp; Push-to-Talk** | Choose `always`, `push_to_talk` (hold **`F8`**), or `wake_word` (**`"hey kursor"`**) so background chatter never fires unwanted actions. |
+| **Pre-Click Target Flash &amp; Live Captions** | Flashes a crisp crimson targeting reticle right before every Win32 click, plus optional bottom-center floating subtitle captions (`--caption` / tray toggle) for Reels &amp; demos. |
+| **Language Presets &amp; Auto-Updater** | Switch between **`Hinglish`**, **`Hindi`**, and **`English`** in one click, and check GitHub Releases directly from **`Settings ⚙ → Check for Updates`**. |
+| **Single-Instance Lock &amp; Safety** | Win32 named mutex prevents duplicate `KursorAI.exe` launches; **`F9`** stops actions immediately and restores your cursor. |
 | **Taskbar-Pinnable EXE** | Compiles `assets/KursorAILauncher.cs` + `assets/kursor_app.ico` into a windowless `KursorAI.exe` using Windows' built-in `.NET` compiler (`build_exe.bat`) with explicit `AppUserModelID`. |
 
 <p align="center">
@@ -186,7 +191,7 @@ flowchart LR
 
 > **100% Free &amp; Open Source (BYOK)** — Grab your own API key from **[Google AI Studio](https://aistudio.google.com/apikey)**. No accounts, no subscriptions, no keys bundled.
 
-1. **Download** **[`KursorAI-v1.0.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip)** and extract it (or clone the repo below).
+1. **Download** **[`KursorAI-v1.2.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/KursorAI-v1.2.0-windows.zip)** and extract it (or clone the repo below).
 2. **Install dependencies** once in PowerShell:
    ```powershell
    python -m venv .venv
@@ -219,19 +224,19 @@ copy .env.example .env
 
 <h2 id="releases--packages" align="center">Releases &amp; Packages</h2>
 
-Download verified artifacts directly from **[GitHub Releases (`v1.0.0`)](https://github.com/root-subhan-dev/kursor-ai/releases/latest)**:
+Download verified artifacts directly from **[GitHub Releases (`v1.2.0`)](https://github.com/root-subhan-dev/kursor-ai/releases/latest)**:
 
 | Package / Artifact | Description |
 | :--- | :--- |
-| **[`KursorAI-v1.0.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip)** | Clean Windows bundle with `KursorAI.exe`, launchers, source & assets (zero secrets) |
-| **[`KursorAI.exe`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI.exe)** | Taskbar-pinnable windowless launcher (compiled from `assets/KursorAILauncher.cs`) |
-| **[`kursorai-1.0.0-py3-none-any.whl`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl)** | Installable Python wheel (`pip install` directly!) |
-| **[`kursorai-1.0.0.tar.gz`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0.tar.gz)** | Python source distribution (PEP 621 / `pyproject.toml`) |
-| **[`SHA256SUMS.txt`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/SHA256SUMS.txt)** | SHA-256 verification checksums for every release artifact |
+| **[`KursorAI-v1.2.0-windows.zip`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/KursorAI-v1.2.0-windows.zip)** | Clean Windows bundle with `KursorAI.exe`, launchers, source & assets (zero secrets) |
+| **[`KursorAI.exe`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/KursorAI.exe)** | Taskbar-pinnable windowless launcher (compiled from `assets/KursorAILauncher.cs`) |
+| **[`kursorai-1.2.0-py3-none-any.whl`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/kursorai-1.2.0-py3-none-any.whl)** | Installable Python wheel (`pip install` directly!) |
+| **[`kursorai-1.2.0.tar.gz`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/kursorai-1.2.0.tar.gz)** | Python source distribution (PEP 621 / `pyproject.toml`) |
+| **[`SHA256SUMS.txt`](https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/SHA256SUMS.txt)** | SHA-256 verification checksums for every release artifact |
 
 ```powershell
 # Install directly from the GitHub Release wheel:
-pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/kursorai-1.0.0-py3-none-any.whl
+pip install https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/kursorai-1.2.0-py3-none-any.whl
 ```
 
 > Tag pushes matching `v*` automatically run [`.github/workflows/release.yml`](.github/workflows/release.yml) to test, compile `KursorAI.exe`, build `.whl`/`.tar.gz`/`.zip`, generate `SHA256SUMS.txt`, and publish or update the release.
@@ -264,6 +269,12 @@ Every runtime flag can be customized **directly inside the app** — click the *
 | Rotating Crimson Cursor Skin | `ENABLE_CURSOR_SKIN` | `--no-cursor-skin` *(off)* | `true` |
 | Floating HUD on Launch | `ENABLE_HUD` | `--no-gui` *(off)* | `true` |
 | Confirm Destructive Commands | `CONFIRM_DESTRUCTIVE` | — | `true` |
+| Listen Mode | `LISTEN_MODE` | `--listen-mode {always,push_to_talk,wake_word}` | `always` |
+| Push-to-Talk Key | `PTT_HOTKEY` | — | `f8` |
+| Wake Word | `WAKE_WORD` | — | `hey kursor` |
+| Language Preset | `LANGUAGE_PRESET` | `--lang {hinglish,hindi,english}` | `hinglish` |
+| Live Subtitle Captions | `CAPTION_MODE` | `--caption` | `false` |
+| Allow Multiple Instances | — | `--allow-multi` | *(single-instance)* |
 
 ### Running Tests
 
@@ -305,7 +316,7 @@ assets/KursorAILauncher.cs  # Native taskbar-pinnable EXE launcher source
 assets/kursor_logo.png      # 1444x1444 glossy crimson KursorAI emblem
 assets/kursor_app.ico       # Multi-layer Windows app icon (16..256)
 assets/promo/               # Hero banner, showcase art, CTA buttons, stats strip & divider
-tests/test_agent.py         # 47 unit tests covering tools, input, audio, coords & GUI settings
+tests/test_agent.py         # 59 unit tests covering tools, macros, wake word, updater & GUI
 ```
 
 </details>
@@ -321,7 +332,7 @@ tests/test_agent.py         # 47 unit tests covering tools, input, audio, coords
 <h3 align="center">Ready to control Windows at the speed of voice?</h3>
 
 <p align="center">
-  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.0.0/KursorAI-v1.0.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.0.0 for Windows" height="50" /></a>
+  <a href="https://github.com/root-subhan-dev/kursor-ai/releases/download/v1.2.0/KursorAI-v1.2.0-windows.zip"><img src="assets/promo/btn-download.svg" alt="Download v1.2.0 for Windows" height="50" /></a>
   &nbsp;&nbsp;
   <a href="https://github.com/root-subhan-dev/kursor-ai"><img src="assets/promo/btn-star.svg" alt="Star on GitHub" height="50" /></a>
 </p>
