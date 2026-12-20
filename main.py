@@ -104,6 +104,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Disable the KursorAI floating UI and run in console-only mode.",
     )
+    parser.add_argument(
+        "--listen-mode",
+        choices=["always", "push_to_talk", "wake_word"],
+        default=None,
+        help="Microphone gating mode (default: always).",
+    )
+    parser.add_argument(
+        "--lang",
+        choices=["hinglish", "hindi", "english"],
+        default=None,
+        help="Language preset for transcription and replies (default: hinglish).",
+    )
+    parser.add_argument(
+        "--caption",
+        action="store_true",
+        help="Show live floating subtitle captions at the bottom of the screen.",
+    )
+    parser.add_argument(
+        "--allow-multi",
+        action="store_true",
+        help="Allow launching multiple KursorAI instances concurrently.",
+    )
     return parser.parse_args(argv)
 
 
@@ -165,17 +187,91 @@ def _pause_on_error() -> None:
             pass
 
 
+_SINGLE_INSTANCE_HANDLE = None
+_SINGLE_INSTANCE_MUTEX_NAME = "Local\\KursorAI_Desktop_SingleInstance"
+
+
+def acquire_single_instance_mutex(name: str = _SINGLE_INSTANCE_MUTEX_NAME) -> tuple[bool, int | None]:
+    """Acquire a Windows named mutex so double-clicking KursorAI.exe never spawns duplicates."""
+    if sys.platform != "win32":
+        return True, None
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.CreateMutexW(None, False, name)
+        if not handle:
+            return True, None
+        already_exists = kernel32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
+        if already_exists:
+            kernel32.CloseHandle(handle)
+            return False, None
+        return True, int(handle)
+    except Exception:
+        return True, None
+
+
+def release_single_instance_mutex(handle: int | None) -> None:
+    if not handle or sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.CloseHandle(handle)
+    except Exception:
+        pass
+
+
+def focus_existing_kursor_window() -> bool:
+    """Bring an already-running KursorAI floating HUD window to the front."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        hwnd = user32.FindWindowW(None, "Gemini 4 Live")
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def _restart_current_process() -> None:
     """Spawn a fresh KursorAI instance using the saved .env configuration."""
+    from config import AppConfig, read_env_map
+
     is_pyw = Path(sys.executable).name.lower() == "pythonw.exe"
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if is_pyw else 0
+    env_map = read_env_map()
     env = os.environ.copy()
+    for key in set(env_map) | set(AppConfig(api_key="").to_env_dict()):
+        # Preserve an env-only API key when .env does not define one.
+        if key in {"GEMINI_API_KEY", "GOOGLE_API_KEY"} and not env_map.get(key):
+            continue
+        env.pop(key, None)
     env["KURSORAI_VENV_REEXEC"] = "1"
-    subprocess.Popen([sys.executable, *sys.argv], env=env, creationflags=flags)
+    args = list(sys.argv)
+    if "--allow-multi" not in args:
+        args.append("--allow-multi")
+    subprocess.Popen([sys.executable, *args], env=env, creationflags=flags)
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _SINGLE_INSTANCE_HANDLE
     args = parse_args(argv)
+    mutex_handle: int | None = None
+    if not args.allow_multi:
+        acquired, mutex_handle = acquire_single_instance_mutex()
+        if not acquired:
+            focus_existing_kursor_window()
+            print("[KursorAI] Already running — focused existing window.")
+            return 0
+        _SINGLE_INSTANCE_HANDLE = mutex_handle
+
     overrides = dict(
         text_only=True if args.text_only else None,
         enable_screen=False if args.no_screen else None,
@@ -187,6 +283,9 @@ def main(argv: list[str] | None = None) -> int:
         use_transcribe_live=(
             False if args.direct_audio else (True if args.stt else None)
         ),
+        listen_mode=args.listen_mode,
+        language_preset=args.lang,
+        caption_mode=True if args.caption else None,
     )
     config = AppConfig.from_env(**overrides)
     if not config.api_key:
@@ -216,6 +315,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Unexpected error: {exc}", file=sys.stderr)
         _pause_on_error()
         return 1
+    finally:
+        release_single_instance_mutex(mutex_handle)
+        _SINGLE_INSTANCE_HANDLE = None
     return 0
 
 
