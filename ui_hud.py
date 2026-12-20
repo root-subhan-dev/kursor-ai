@@ -80,6 +80,14 @@ class LiveOverlayHUD:
         if not self._closed.is_set():
             self._queue.put(("ripple", (int(px), int(py))))
 
+    def trigger_target_flash(self, px: int, py: int) -> None:
+        if not self._closed.is_set():
+            self._queue.put(("flash", (int(px), int(py))))
+
+    def set_caption(self, text: str, *, role: str = "ai") -> None:
+        if not self._closed.is_set():
+            self._queue.put(("caption", (role, str(text))))
+
     def drain_events(self) -> list[tuple[str, object]]:
         items: list[tuple[str, object]] = []
         while True:
@@ -783,6 +791,122 @@ def prompt_api_key_dialog() -> str:
     return ""
 
 
+class TargetFlashOverlay(QWidget):
+    """Crisp click-through crimson targeting reticle flashed briefly before every Win32 click."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("KursorAI Target Reticle")
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowTransparentForInput
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.resize(92, 92)
+        self._start = 0.0
+        self._duration = 0.34
+        self._active = False
+
+    def flash_at(self, px: int, py: int) -> None:
+        self._start = time.monotonic()
+        self._active = True
+        self.move(int(px) - self.width() // 2, int(py) - self.height() // 2)
+        self.show()
+        self.update()
+
+    def tick(self) -> None:
+        if not self._active:
+            return
+        if time.monotonic() - self._start >= self._duration:
+            self._active = False
+            self.hide()
+            return
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # type: ignore[override]
+        if not self._active:
+            return
+        p = max(0.0, min(1.0, (time.monotonic() - self._start) / self._duration))
+        alpha = int((1.0 - p) * 240)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        cx, cy = self.width() / 2.0, self.height() / 2.0
+        r = 14.0 + p * 24.0
+        painter.setPen(QPen(QColor(251, 113, 133, alpha), 2.5))
+        painter.setBrush(QColor(225, 29, 72, int(alpha * 0.16)))
+        painter.drawEllipse(QPointF(cx, cy), r, r)
+        painter.setPen(QPen(QColor(255, 241, 242, alpha), 1.6))
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            painter.drawLine(
+                QPointF(cx + dx * (r - 6), cy + dy * (r - 6)),
+                QPointF(cx + dx * (r + 5), cy + dy * (r + 5)),
+            )
+
+
+class CaptionOverlay(QWidget):
+    """Frameless click-through live subtitle pill for Reels, Shorts & desktop demos."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("KursorAI Live Captions")
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowTransparentForInput
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self._enabled = False
+        self._hide_at = 0.0
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(16, 10, 16, 10)
+        self.label = QLabel("")
+        self.label.setWordWrap(True)
+        self.label.setMaximumWidth(760)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.label.setFont(QFont("Nirmala UI", 12, QFont.Weight.Bold))
+        self.label.setStyleSheet(
+            "QLabel { color: #FFF1F2; background: rgba(16, 6, 10, 224); "
+            "  border: 1px solid rgba(251, 113, 133, 165); border-radius: 16px; padding: 10px 20px; }"
+        )
+        layout.addWidget(self.label)
+
+    def set_enabled(self, enabled: bool) -> None:
+        self._enabled = bool(enabled)
+        if not self._enabled:
+            self.hide()
+
+    def show_caption(self, text: str, *, role: str = "ai") -> None:
+        if not self._enabled:
+            return
+        clean = " ".join(text.split())
+        if not clean:
+            return
+        color = "#FDA4AF" if role == "user" else "#FFF1F2"
+        self.label.setStyleSheet(
+            f"QLabel {{ color: {color}; background: rgba(16, 6, 10, 228); "
+            "  border: 1px solid rgba(251, 113, 133, 175); border-radius: 16px; padding: 10px 20px; }"
+        )
+        self.label.setText(clean[-180:])
+        self.adjustSize()
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            geo = screen.availableGeometry()
+            x = geo.x() + max(0, (geo.width() - self.width()) // 2)
+            y = geo.y() + geo.height() - self.height() - 26
+            self.move(x, y)
+        self._hide_at = time.monotonic() + 4.5
+        self.show()
+
+    def tick(self) -> None:
+        if self.isVisible() and time.monotonic() >= self._hide_at:
+            self.hide()
+
+
 class KursorSettingsDialog(QDialog):
     """Crimson dark-glass settings panel covering all README CLI flags and .env options."""
 
@@ -920,6 +1044,7 @@ class KursorSettingsDialog(QDialog):
         self.chk_cursor_skin = QCheckBox("Enable rotating crimson cursor skin  (uncheck = --no-cursor-skin)")
         self.chk_hud = QCheckBox("Show floating HUD window on launch  (uncheck = --no-gui)")
         self.chk_confirm = QCheckBox("Confirm destructive shell commands  (CONFIRM_DESTRUCTIVE)")
+        self.chk_caption = QCheckBox("Live floating subtitle captions  (--caption / great for Reels & demos)")
 
         for chk in (
             self.chk_screen,
@@ -929,9 +1054,46 @@ class KursorSettingsDialog(QDialog):
             self.chk_cursor_skin,
             self.chk_hud,
             self.chk_confirm,
+            self.chk_caption,
         ):
             lay_flags.addWidget(chk)
         body.addWidget(grp_flags)
+
+        # --- Group 4: Voice Gating, Language & Updates ---
+        grp_voice = QGroupBox("Voice Mode, Language & Updates")
+        form_voice = QFormLayout(grp_voice)
+        form_voice.setSpacing(8)
+
+        self.listen_mode_combo = QComboBox()
+        self.listen_mode_combo.addItems(["always", "push_to_talk", "wake_word"])
+        form_voice.addRow("Listen Mode (--listen-mode):", self.listen_mode_combo)
+
+        self.ptt_edit = QLineEdit()
+        self.ptt_edit.setPlaceholderText("f8")
+        form_voice.addRow("Push-to-Talk Key:", self.ptt_edit)
+
+        self.wake_word_edit = QLineEdit()
+        self.wake_word_edit.setPlaceholderText("hey kursor")
+        form_voice.addRow("Wake Word:", self.wake_word_edit)
+
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItems(["hinglish", "hindi", "english"])
+        form_voice.addRow("Language Preset (--lang):", self.lang_combo)
+
+        tools_row = QHBoxLayout()
+        self.update_btn = QPushButton("Check for Updates")
+        self.update_btn.clicked.connect(self._on_check_updates)
+        self.update_status = QLabel("")
+        self.update_status.setStyleSheet("color: #FDA4AF; font-size: 11px;")
+        self.update_status.setOpenExternalLinks(True)
+        tools_row.addWidget(self.update_btn)
+        tools_row.addWidget(self.update_status, stretch=1)
+        form_voice.addRow("Version:", tools_row)
+
+        self.clear_mem_btn = QPushButton("Clear Local Memory")
+        self.clear_mem_btn.clicked.connect(self._on_clear_memory)
+        form_voice.addRow("SQLite Memory:", self.clear_mem_btn)
+        body.addWidget(grp_voice)
 
         scroll.setWidget(container)
         root.addWidget(scroll, stretch=1)
@@ -995,6 +1157,32 @@ class KursorSettingsDialog(QDialog):
         self.chk_cursor_skin.setChecked(cfg.enable_cursor_skin)
         self.chk_hud.setChecked(cfg.enable_hud)
         self.chk_confirm.setChecked(cfg.confirm_destructive)
+        self.chk_caption.setChecked(cfg.caption_mode)
+        m_idx = self.listen_mode_combo.findText((cfg.listen_mode or "always").lower())
+        self.listen_mode_combo.setCurrentIndex(m_idx if m_idx >= 0 else 0)
+        self.ptt_edit.setText(cfg.ptt_hotkey)
+        self.wake_word_edit.setText(cfg.wake_word)
+        l_idx = self.lang_combo.findText((cfg.language_preset or "hinglish").lower())
+        self.lang_combo.setCurrentIndex(l_idx if l_idx >= 0 else 0)
+
+    def _on_check_updates(self) -> None:
+        from updater import check_for_updates
+
+        info = check_for_updates()
+        if not info.ok:
+            self.update_status.setText(info.error[:72])
+        elif info.update_available:
+            self.update_status.setText(
+                f"<a style='color:#FDA4AF' href='{info.release_url}'>Update v{info.latest_version} available!</a>"
+            )
+        else:
+            self.update_status.setText(f"Up to date (v{info.current_version})")
+
+    def _on_clear_memory(self) -> None:
+        from memory_macros import MemoryMacroStore
+
+        removed = MemoryMacroStore().clear_memories()
+        self.update_status.setText(f"Cleared {removed} local memory item(s).")
 
     def reset_defaults(self) -> None:
         """Restore recommended default values while preserving the current API key."""
@@ -1020,6 +1208,11 @@ class KursorSettingsDialog(QDialog):
             "ENABLE_CURSOR_SKIN": "true" if self.chk_cursor_skin.isChecked() else "false",
             "ENABLE_HUD": "true" if self.chk_hud.isChecked() else "false",
             "CONFIRM_DESTRUCTIVE": "true" if self.chk_confirm.isChecked() else "false",
+            "LISTEN_MODE": self.listen_mode_combo.currentText().strip().lower() or "always",
+            "PTT_HOTKEY": self.ptt_edit.text().strip().lower() or "f8",
+            "WAKE_WORD": self.wake_word_edit.text().strip().lower() or "hey kursor",
+            "LANGUAGE_PRESET": self.lang_combo.currentText().strip().lower() or "hinglish",
+            "CAPTION_MODE": "true" if self.chk_caption.isChecked() else "false",
         }
 
 
@@ -1286,6 +1479,10 @@ def run_kursor_desktop_app(
     edge_glow = ScreenEdgeGlowOverlay()
     cursor_aura = CursorAuraOverlay()
     cursor_aura.set_cursor_manager(cursor_mgr)
+    target_flash = TargetFlashOverlay()
+    caption_overlay = CaptionOverlay()
+    caption_enabled = [bool(config.caption_mode) if config is not None else False]
+    caption_overlay.set_enabled(caption_enabled[0])
     edge_glow.hide()
     cursor_aura.set_enabled_aura(False)
 
@@ -1326,7 +1523,8 @@ def run_kursor_desktop_app(
         pill.set_cursor_visual(cursor_state[0])
 
     def _handle_open_settings() -> None:
-        current_cfg = config if config is not None else AppConfig.from_env(enable_cursor_skin=cursor_state[0])
+        base_cfg = config if config is not None else AppConfig.from_env(enable_cursor_skin=cursor_state[0])
+        current_cfg = AppConfig.from_env_file(fallback=base_cfg)
         dlg = KursorSettingsDialog(current_cfg, parent=pill)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
@@ -1342,6 +1540,9 @@ def run_kursor_desktop_app(
                 cursor_state[0] = False
             cursor_aura.set_enabled_aura(cursor_state[0] and not paused_state[0])
             pill.set_cursor_visual(cursor_state[0])
+        want_caption = updates.get("CAPTION_MODE", "false") == "true"
+        caption_enabled[0] = want_caption
+        caption_overlay.set_enabled(want_caption)
         if dlg.wants_restart and on_restart is not None:
             stop_requested[0] = True
             if hud.on_stop is not None:
@@ -1397,15 +1598,23 @@ def run_kursor_desktop_app(
     menu = QMenu()
     act_toggle_pill = QAction("Show / Hide Floating Bar", menu)
     act_toggle_pill.triggered.connect(lambda: pill.setVisible(not pill.isVisible()))
+    def _handle_toggle_captions() -> None:
+        caption_enabled[0] = not caption_enabled[0]
+        caption_overlay.set_enabled(caption_enabled[0])
+        save_env_settings({"CAPTION_MODE": "true" if caption_enabled[0] else "false"})
+        hud.append(f"\n[Captions] {'ON' if caption_enabled[0] else 'OFF'}")
+
     act_toggle_cursor = QAction("Toggle Rounded Cursor Skin", menu)
     act_toggle_cursor.triggered.connect(_handle_toggle_cursor)
+    act_toggle_captions = QAction("Toggle Live Captions (CC)", menu)
+    act_toggle_captions.triggered.connect(_handle_toggle_captions)
     act_settings = QAction("Settings & Flags...", menu)
     act_settings.triggered.connect(_handle_open_settings)
     act_pause = QAction("Pause / Resume", menu)
     act_pause.triggered.connect(_handle_toggle_pause)
     act_quit = QAction("Quit KursorAI", menu)
     act_quit.triggered.connect(_handle_stop)
-    for act in (act_toggle_pill, act_toggle_cursor, act_settings, act_pause, act_quit):
+    for act in (act_toggle_pill, act_toggle_cursor, act_toggle_captions, act_settings, act_pause, act_quit):
         menu.addAction(act)
     tray.setContextMenu(menu)
     tray.show()
@@ -1469,6 +1678,13 @@ def run_kursor_desktop_app(
                 pill.set_status_text(st, current_mode[0])
             elif kind == "ripple" and isinstance(payload, tuple):
                 cursor_aura.trigger_ripple(int(payload[0]), int(payload[1]))
+            elif kind == "flash" and isinstance(payload, tuple):
+                target_flash.flash_at(int(payload[0]), int(payload[1]))
+            elif kind == "caption" and isinstance(payload, tuple):
+                caption_overlay.show_caption(str(payload[1]), role=str(payload[0]))
+
+        target_flash.tick()
+        caption_overlay.tick()
 
         if not worker.is_alive():
             _finish_intro(activate_skin=False)
