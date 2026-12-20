@@ -25,6 +25,13 @@ from screen_audio import AudioDuplex, MonitorInfo
 from ui_hud import LiveOverlayHUD
 
 
+@pytest.fixture(autouse=True)
+def _isolate_agent_log(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import agent as agent_mod
+
+    monkeypatch.setattr(agent_mod, "_LOG_PATH", tmp_path / "kursor.log")
+
+
 class _FakeInputBackend:
     def __init__(
         self,
@@ -666,8 +673,9 @@ def test_safety_ignores_esc_and_handles_missing_stdin(monkeypatch: pytest.Monkey
     captured = {}
 
     class FakeListener:
-        def __init__(self, on_press=None, daemon=True) -> None:
+        def __init__(self, on_press=None, on_release=None, daemon=True) -> None:
             captured["on_press"] = on_press
+            captured["on_release"] = on_release
 
         def start(self) -> None:
             pass
@@ -1172,3 +1180,272 @@ def test_settings_dialog_roundtrip_and_reset(monkeypatch) -> None:
     assert reset_dict["ENABLE_CURSOR_SKIN"] == "true"
     assert reset_dict["CONFIRM_DESTRUCTIVE"] == "true"
     dlg.close()
+
+
+def test_from_env_file_ignores_stale_process_env_and_fallback(tmp_path, monkeypatch) -> None:
+    from config import AppConfig
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "GEMINI_THINKING_LEVEL=MINIMAL\n"
+        "SCREEN_FPS=not-a-number\n"
+        "ENABLE_SCREEN=false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "LOW")
+    stale_fallback = AppConfig(
+        api_key="fallback-key",
+        thinking_level="LOW",
+        screen_fps=12.0,
+        enable_screen=True,
+    )
+    reloaded = AppConfig.from_env_file(env_file, fallback=stale_fallback)
+    assert reloaded.thinking_level == "MINIMAL"
+    assert reloaded.api_key == "fallback-key"
+    assert reloaded.screen_fps == pytest.approx(12.0)
+    assert reloaded.enable_screen is False
+
+
+def test_from_env_file_handles_bom_quotes_and_comments(tmp_path, monkeypatch) -> None:
+    from config import AppConfig, read_env_map, save_env_settings
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        '\ufeffGEMINI_API_KEY="AIzaDemoKey"\n'
+        "GEMINI_THINKING_LEVEL='LOW'\n"
+        "SCREEN_FPS=12 # fps comment\n"
+        "export ENABLE_SCREEN=false\n"
+        "BARE_KEY\n",
+        encoding="utf-8",
+    )
+    parsed = read_env_map(env_file)
+    assert parsed["GEMINI_API_KEY"] == "AIzaDemoKey"
+    assert parsed["GEMINI_THINKING_LEVEL"] == "LOW"
+    assert parsed["SCREEN_FPS"] == "12"
+    assert parsed["ENABLE_SCREEN"] == "false"
+    assert "BARE_KEY" not in parsed
+
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "HIGH")
+    reloaded = AppConfig.from_env_file(env_file)
+    assert reloaded.api_key == "AIzaDemoKey"
+    assert reloaded.thinking_level == "LOW"
+    assert reloaded.screen_fps == pytest.approx(12.0)
+    assert reloaded.enable_screen is False
+
+    # Updating a BOM-prefixed .env must not duplicate the first key.
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaDemoKey")
+    save_env_settings({"GEMINI_API_KEY": "AIzaUpdated", "GEMINI_THINKING_LEVEL": "MINIMAL"}, env_file)
+    saved_lines = env_file.read_text(encoding="utf-8").splitlines()
+    assert sum(1 for ln in saved_lines if ln.startswith("GEMINI_API_KEY=")) == 1
+    assert read_env_map(env_file)["GEMINI_API_KEY"] == "AIzaUpdated"
+    assert read_env_map(env_file)["GEMINI_THINKING_LEVEL"] == "MINIMAL"
+
+
+def test_matches_window_target_excludes_browsers_for_sap() -> None:
+    from desktop_tools import _SINGLE_INSTANCE_FOCUS_TERMS, _matches_window_target
+
+    sap_kw = _SINGLE_INSTANCE_FOCUS_TERMS["sap logon"]
+    assert not _matches_window_target(
+        "sap logon",
+        "root-subhan-dev/kursor-ai: SAP GUI automation - Google Chrome",
+        "chrome.exe",
+        sap_kw,
+    )
+    assert not _matches_window_target("sap", "SAP Logon docs - Microsoft Edge", "msedge.exe", sap_kw)
+    assert not _matches_window_target("sap logon", "SAP Logon - Visual Studio Code", "code.exe", sap_kw)
+    assert not _matches_window_target("sap logon", "SAP Logon notes - Notepad", "notepad.exe", sap_kw)
+    assert not _matches_window_target("sap", "SAP GUI - File Explorer", "explorer.exe", sap_kw)
+    assert not _matches_window_target(
+        "sap logon",
+        "SAP GUI automation - Google Chrome",
+        "",
+        sap_kw,
+    )
+    assert _matches_window_target("sap logon", "SAP Logon 800", "saplogon.exe", sap_kw)
+    assert _matches_window_target("sap logon", "SAP Logon 800", "", sap_kw)
+    assert _matches_window_target("sap", "Customer Line Item Display", "saplogon.exe", sap_kw)
+    assert _matches_window_target("sap", "Customer Line Item Display", "saplgpad.exe", sap_kw)
+    # Non-SAP browser matching still works normally
+    chrome_kw = _SINGLE_INSTANCE_FOCUS_TERMS["chrome"]
+    assert _matches_window_target("chrome", "GitHub - Google Chrome", "chrome.exe", chrome_kw)
+
+
+def test_restart_current_process_strips_dotenv_keys(monkeypatch) -> None:
+    import main as main_mod
+
+    monkeypatch.setenv("GEMINI_THINKING_LEVEL", "LOW")
+    monkeypatch.setenv("SCREEN_FPS", "24")
+    monkeypatch.setenv("GEMINI_API_KEY", "env-only-key")
+    monkeypatch.setenv("KEEP_UNRELATED_VAR", "yes")
+    captured: dict[str, object] = {}
+
+    def fake_popen(cmd, env=None, creationflags=0):
+        captured["cmd"] = cmd
+        captured["env"] = dict(env or {})
+        captured["flags"] = creationflags
+
+    with patch("config.read_env_map", return_value={"GEMINI_THINKING_LEVEL": "MINIMAL"}), patch(
+        "main.subprocess.Popen", side_effect=fake_popen
+    ):
+        main_mod._restart_current_process()
+
+    child_env = captured["env"]
+    assert isinstance(child_env, dict)
+    assert "GEMINI_THINKING_LEVEL" not in child_env
+    assert "SCREEN_FPS" not in child_env
+    assert child_env["GEMINI_API_KEY"] == "env-only-key"
+    assert child_env["KEEP_UNRELATED_VAR"] == "yes"
+    assert child_env["KURSORAI_VENV_REEXEC"] == "1"
+
+
+def test_agent_run_warns_when_thinking_level_not_minimal() -> None:
+    cfg = AppConfig(
+        api_key="test-key",
+        thinking_level="LOW",
+        enable_hud=False,
+        enable_screen=False,
+        text_only=True,
+    )
+    agent = KursorAIAgent(cfg)
+    logged: list[str] = []
+    agent._log = lambda text, *, newline=True: logged.append(text)  # type: ignore[method-assign]
+
+    async def fake_session() -> None:
+        agent.safety.abort_event.set()
+
+    with patch.object(agent, "_run_single_session", side_effect=fake_session), patch.object(
+        agent.safety, "start_hotkey_listener"
+    ), patch.object(agent.safety, "stop_hotkey_listener"):
+        asyncio.run(agent.run())
+
+    combined = "\n".join(logged)
+    assert "Thinking: LOW" in combined
+    assert "[Warning] GEMINI_THINKING_LEVEL=LOW" in combined
+
+
+def test_memory_macro_store_roundtrip_and_run_macro(tmp_path: Path) -> None:
+    import json
+    from memory_macros import MemoryMacroStore
+
+    store = MemoryMacroStore(db_path=tmp_path / "test_mem.db")
+    assert store.remember("default_tcode", "FBL5N")["ok"] is True
+    assert store.recall("fbl")[0]["value"] == "FBL5N"
+    assert store.forget("default_tcode") is True
+    assert store.recall() == []
+
+    backend = _FakeInputBackend()
+    toolkit = DesktopToolkit(
+        safety=SafetyController(confirm_destructive=False),
+        input_backend=backend,
+        memory_store=store,
+    )
+    saved = asyncio.run(
+        toolkit.dispatch(
+            "save_macro",
+            {
+                "name": "Morning Demo",
+                "steps_json": json.dumps(
+                    [
+                        {"tool": "press_hotkey", "args": {"keys": ["ctrl", "t"]}},
+                        {"tool": "wait", "args": {"seconds": 0.01}},
+                        {"tool": "type_text", "args": {"text": "hello", "press_enter": True}},
+                    ]
+                ),
+                "description": "Open tab and type hello",
+            },
+        )
+    )
+    assert saved["ok"] is True
+    listed = asyncio.run(toolkit.dispatch("list_macros", {}))
+    assert listed["count"] == 1
+    assert listed["macros"][0]["name"] == "Morning Demo"
+
+    ran = asyncio.run(toolkit.dispatch("run_macro", {"name": "morning demo"}))
+    assert ran["ok"] is True
+    assert ran["steps_executed"] == 3
+    assert backend.hotkeys == [["ctrl", "t"]]
+    assert backend.typed == [("hello", True)]
+
+
+def test_target_flash_hook_fires_before_click() -> None:
+    flashes: list[tuple[int, int]] = []
+    backend = _FakeInputBackend()
+    toolkit = DesktopToolkit(
+        safety=SafetyController(confirm_destructive=False),
+        input_backend=backend,
+        get_monitors=lambda: [MonitorInfo(index=1, left=0, top=0, width=1920, height=1080, is_primary=True)],
+        on_target_flash=lambda x, y: flashes.append((x, y)),
+    )
+    res = asyncio.run(toolkit.dispatch("click_screen", {"x_norm": 500, "y_norm": 250, "monitor": 1}))
+    assert res["ok"] is True
+    assert flashes == [(960, 270)]
+    assert backend.clicks == [(960, 270, "left", 1)]
+
+
+def test_wake_word_gating_and_window() -> None:
+    cfg = AppConfig(api_key="demo-key", listen_mode="wake_word", wake_word="hey kursor", enable_hud=False)
+    agent = KursorAIAgent(cfg)
+    assert agent._check_wake_word("random background TV chatter") is False
+    assert agent._check_wake_word("Hey Kursor open notepad") is True
+    # Follow-up speech inside active window passes without repeating wake word
+    assert agent._check_wake_word("type hello world") is True
+
+
+def test_language_preset_and_listen_mode_config(monkeypatch) -> None:
+    from config import AppConfig
+
+    monkeypatch.setenv("LANGUAGE_PRESET", "english")
+    monkeypatch.setenv("LISTEN_MODE", "push_to_talk")
+    monkeypatch.setenv("PTT_HOTKEY", "f7")
+    monkeypatch.setenv("WAKE_WORD", "ok kursor")
+    monkeypatch.setenv("CAPTION_MODE", "true")
+    cfg = AppConfig.from_env()
+    assert cfg.language_preset == "english"
+    assert cfg.transcribe_languages == ("en-US", "en-IN")
+    assert cfg.listen_mode == "push_to_talk"
+    assert cfg.ptt_hotkey == "f7"
+    assert cfg.wake_word == "ok kursor"
+    assert cfg.caption_mode is True
+
+
+def test_updater_semver_and_check_for_updates_mocked() -> None:
+    import io
+    import json
+    from updater import check_for_updates, is_newer_version, parse_version
+
+    assert parse_version("v1.2.3") == (1, 2, 3)
+    assert is_newer_version("v1.3.0", "1.2.0") is True
+    assert is_newer_version("v1.2.0", "1.2.0") is False
+    assert is_newer_version("v1.1.9", "1.2.0") is False
+
+    fake_body = json.dumps(
+        {
+            "tag_name": "v2.0.0",
+            "html_url": "https://github.com/root-subhan-dev/kursor-ai/releases/tag/v2.0.0",
+            "body": "Major upgrade!",
+        }
+    ).encode("utf-8")
+
+    class _FakeResp:
+        def __enter__(self):
+            return io.BytesIO(fake_body)
+
+        def __exit__(self, *args):
+            return False
+
+    with patch("urllib.request.urlopen", return_value=_FakeResp()):
+        info = check_for_updates(current_version="1.2.0")
+    assert info.ok is True
+    assert info.update_available is True
+    assert info.latest_version == "2.0.0"
+
+
+def test_hud_flash_and_caption_events() -> None:
+    from ui_hud import LiveOverlayHUD
+
+    hud = LiveOverlayHUD()
+    hud.trigger_target_flash(100, 200)
+    hud.set_caption("Hello world", role="user")
+    events = hud.drain_events()
+    assert ("flash", (100, 200)) in events
+    assert ("caption", ("user", "Hello world")) in events
