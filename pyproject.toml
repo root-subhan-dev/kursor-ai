@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kursorai"
-version = "1.0.0"
+version = "1.2.0"
 description = "Open-source real-time Windows desktop assistant powered by Gemini 4 Live, bring-your-own API key, and pure Win32 SendInput."
 readme = "README.md"
 license = "MIT"
@@ -64,9 +64,11 @@ py-modules = [
     "cursor_skin",
     "desktop_tools",
     "main",
+    "memory_macros",
     "safety",
     "screen_audio",
     "ui_hud",
+    "updater",
     "win32_input",
 ]
 include-package-data = false
