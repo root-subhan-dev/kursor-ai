@@ -15,7 +15,7 @@ import numpy as np
 from google import genai
 from google.genai import types
 
-from config import AppConfig
+from config import LANGUAGE_INSTRUCTIONS, AppConfig
 from screen_audio import (
     _CAPTURE_EXECUTOR,
     AudioDuplex,
@@ -106,6 +106,11 @@ def build_live_config(
         if level_name == "MINIMAL"
         else types.ThinkingConfig(thinking_level=thinking_level)
     )
+    lang_note = LANGUAGE_INSTRUCTIONS.get(
+        (config.language_preset or "hinglish").strip().lower(),
+        LANGUAGE_INSTRUCTIONS["hinglish"],
+    )
+    system_text = f"{SYSTEM_INSTRUCTION}\n8. LANGUAGE PREFERENCE: {lang_note}"
     return types.LiveConnectConfig(
         response_modalities=[types.Modality.AUDIO],
         speech_config=types.SpeechConfig(
@@ -127,7 +132,7 @@ def build_live_config(
             turn_coverage=types.TurnCoverage.TURN_INCLUDES_ALL_INPUT,
         ),
         system_instruction=types.Content(
-            parts=[types.Part(text=SYSTEM_INSTRUCTION)]
+            parts=[types.Part(text=system_text)]
         ),
         tools=get_live_tool_declarations(),
         input_audio_transcription=types.AudioTranscriptionConfig(
@@ -183,10 +188,12 @@ class KursorAIAgent:
         self.safety = SafetyController(
             confirm_destructive=config.confirm_destructive,
             on_abort=self.audio.clear_playback,
+            ptt_hotkey=config.ptt_hotkey,
         )
         self._last_monitor_bounds: tuple[int, int, int, int] = (0, 0, 1920, 1080)
         self._last_monitors: list[MonitorInfo] = []
         self._last_tiles: tuple[MonitorTile, ...] = ()
+        self._wake_active_until: float = 0.0
         self.toolkit = DesktopToolkit(
             safety=self.safety,
             client=self.client,
@@ -195,6 +202,9 @@ class KursorAIAgent:
             get_monitor_bounds=lambda: self._last_monitor_bounds,
             get_monitors=lambda: self._last_monitors or get_all_monitors(),
             get_screen_tiles=lambda: self._last_tiles,
+            on_target_flash=lambda x, y: (
+                self.hud.trigger_target_flash(x, y) if self.hud is not None else None
+            ),
         )
         self._resumption_handle: str | None = None
         self._active_tasks: set[asyncio.Task[None]] = set()
@@ -248,12 +258,20 @@ class KursorAIAgent:
             if self.config.text_only
             else (self.config.transcribe_model if self.config.use_transcribe_live else "direct-audio")
         )
+        thinking_label = (self.config.thinking_level or "MINIMAL").strip().upper()
+        if thinking_label not in _THINKING_MAP:
+            thinking_label = "MINIMAL"
         self._log(
-            f"[Ready] Brain: {self.config.live_model} | STT: {stt_label} | "
+            f"[Ready] Brain: {self.config.live_model} | Thinking: {thinking_label} | STT: {stt_label} | "
             f"Screen: {'ON' if self.config.enable_screen else 'OFF'} "
             f"({self.config.screen_fps} FPS) | "
             "Emergency Stop: F9 | Type a prompt anytime + Enter (or 'quit')."
         )
+        if thinking_label != "MINIMAL":
+            self._log(
+                f"[Warning] GEMINI_THINKING_LEVEL={thinking_label} can stall or fail tool calls "
+                "on gemini-4-live ('system error'). Set GEMINI_THINKING_LEVEL=MINIMAL in .env / Settings."
+            )
         quota_backoff = 2.5
         try:
             while not self.safety.abort_event.is_set():
@@ -361,11 +379,31 @@ class KursorAIAgent:
         finally:
             self.audio.stop()
 
+    def _check_wake_word(self, transcript: str) -> bool:
+        """Return True if wake-word mode is inactive, window is open, or phrase matches."""
+        if self.config.listen_mode != "wake_word":
+            return True
+        now = time.monotonic()
+        low = transcript.strip().lower()
+        phrase = (self.config.wake_word or "hey kursor").strip().lower()
+        aliases = {phrase, "hey cursor", "हे कर्सर", "kursor"}
+        if any(a and a in low for a in aliases):
+            self._wake_active_until = now + 14.0
+            return True
+        if now <= self._wake_active_until:
+            self._wake_active_until = now + 10.0
+            return True
+        return False
+
     async def _mic_loop(self, session: Any, mic_queue: asyncio.Queue[bytes]) -> None:
         mime = f"audio/pcm;rate={self.config.input_sample_rate}"
         while not self.safety.abort_event.is_set():
             chunk = await mic_queue.get()
-            if self._paused or self.audio.is_playing:
+            ptt_blocked = (
+                self.config.listen_mode == "push_to_talk"
+                and not self.safety.ptt_held.is_set()
+            )
+            if self._paused or self.audio.is_playing or ptt_blocked:
                 await session.send_realtime_input(
                     audio=types.Blob(data=b"\x00" * len(chunk), mime_type=mime)
                 )
@@ -659,9 +697,20 @@ class KursorAIAgent:
                     if content.interrupted:
                         self.audio.clear_playback()
                     if content.input_transcription and content.input_transcription.text:
-                        self._log(f"\nYou: {content.input_transcription.text}")
+                        transcript = content.input_transcription.text.strip()
+                        if transcript:
+                            if not self._check_wake_word(transcript):
+                                if self.hud is not None:
+                                    self.hud.set_status(f"Say '{self.config.wake_word}'")
+                                continue
+                            self._log(f"\nYou: {transcript}")
+                            if self.hud is not None:
+                                self.hud.set_caption(f"You: {transcript}", role="user")
                     if content.output_transcription and content.output_transcription.text:
-                        self._log(content.output_transcription.text, newline=False)
+                        out_txt = content.output_transcription.text
+                        self._log(out_txt, newline=False)
+                        if self.hud is not None and out_txt.strip():
+                            self.hud.set_caption(out_txt.strip(), role="ai")
                     if not self.config.text_only and content.model_turn:
                         for part in content.model_turn.parts:
                             if part.inline_data and part.inline_data.data:
