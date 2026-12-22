@@ -669,6 +669,47 @@ def get_live_tool_declarations() -> list[types.Tool]:
             behavior=types.Behavior.NON_BLOCKING,
             parameters=types.Schema(type=types.Type.OBJECT, properties={}),
         ),
+        types.FunctionDeclaration(
+            name="set_optical_mode",
+            description=(
+                "Trigger or dismiss the Gojo Six Eyes / Optical Core visual mode on demand. "
+                "Call with mode='awakened' when the user asks to awaken/activate Six Eyes or Gojo eyes, "
+                "and mode='standard' to return to calm standard eyes."
+            ),
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "mode": types.Schema(
+                        type=types.Type.STRING,
+                        description="'awakened' or 'standard'.",
+                    ),
+                    "reason": types.Schema(
+                        type=types.Type.STRING,
+                        description="Short honest reason (e.g. 'user_command' or 'deep_reasoning').",
+                    ),
+                },
+                required=["mode"],
+            ),
+        ),
+        types.FunctionDeclaration(
+            name="set_presence_mode",
+            description=(
+                "Switch KursorAI presence mode to respect focus, meetings, recordings, or privacy. "
+                "Allowed modes: 'active', 'quiet', 'dnd', 'recording', 'meeting', 'gaming', 'privacy'."
+            ),
+            behavior=types.Behavior.NON_BLOCKING,
+            parameters=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "mode": types.Schema(
+                        type=types.Type.STRING,
+                        description="One of: active, quiet, dnd, recording, meeting, gaming, privacy.",
+                    ),
+                },
+                required=["mode"],
+            ),
+        ),
     ]
     return [types.Tool(function_declarations=declarations)]
 
@@ -945,6 +986,8 @@ class DesktopToolkit:
         input_backend: Any | None = None,
         memory_store: Any | None = None,
         on_target_flash: Callable[[int, int], None] | None = None,
+        on_optical_mode: Callable[[str, str], None] | None = None,
+        on_presence_mode: Callable[[str], None] | None = None,
     ) -> None:
         self.safety = safety
         self.client = client
@@ -957,6 +1000,8 @@ class DesktopToolkit:
         self.input = input_backend if input_backend is not None else win32_input
         self.memory_store = memory_store
         self.on_target_flash = on_target_flash
+        self.on_optical_mode = on_optical_mode
+        self.on_presence_mode = on_presence_mode
         self._dedup_lock = threading.Lock()
         self._input_lock = threading.Lock()
         self._recent_actions: dict[str, float] = {}
@@ -1029,6 +1074,8 @@ class DesktopToolkit:
             "save_macro": self._save_macro,
             "run_macro": self._run_macro,
             "list_macros": self._list_macros,
+            "set_optical_mode": self._set_optical_mode,
+            "set_presence_mode": self._set_presence_mode,
         }
         handler = handlers.get(name)
         if handler is None:
@@ -1914,3 +1961,21 @@ class DesktopToolkit:
                 }
             time.sleep(0.15)
         return {"ok": True, "macro": macro["name"], "steps_executed": len(step_results), "steps": step_results}
+
+    def _set_optical_mode(self, mode: str, reason: str = "user_command") -> dict[str, Any]:
+        cleaned = str(mode or "standard").strip().lower()
+        if cleaned not in {"standard", "awakened"}:
+            return {"ok": False, "error": f"Invalid optical mode '{mode}'. Use 'standard' or 'awakened'."}
+        if self.on_optical_mode is not None:
+            self.on_optical_mode(cleaned, str(reason or "user_command").strip())
+        return {"ok": True, "mode": cleaned, "reason": str(reason or "user_command").strip()}
+
+    def _set_presence_mode(self, mode: str) -> dict[str, Any]:
+        from config import PRESENCE_MODES
+
+        cleaned = str(mode or "active").strip().lower()
+        if cleaned not in PRESENCE_MODES:
+            return {"ok": False, "error": f"Invalid presence mode '{mode}'. Allowed: {', '.join(PRESENCE_MODES)}."}
+        if self.on_presence_mode is not None:
+            self.on_presence_mode(cleaned)
+        return {"ok": True, "presence_mode": cleaned}
