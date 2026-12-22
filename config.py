@@ -27,6 +27,17 @@ LANGUAGE_INSTRUCTIONS: dict[str, str] = {
 }
 
 LISTEN_MODES = ("always", "push_to_talk", "wake_word")
+OPTICAL_THEMES = ("crimson_cloud", "six_eyes", "azure_core")
+PRESENCE_MODES = ("active", "quiet", "dnd", "recording", "meeting", "gaming", "privacy")
+MUTED_PRESENCE_MODES = frozenset({"quiet", "dnd", "recording", "meeting"})
+DEFAULT_EXCLUDED_APPS = ("1password", "bitwarden", "keepass", "lastpass")
+
+
+def _parse_csv_tuple(raw: str | None, default: tuple[str, ...]) -> tuple[str, ...]:
+    if raw is None:
+        return default
+    parts = tuple(p.strip().lower() for p in raw.split(",") if p.strip())
+    return parts
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -128,6 +139,15 @@ class AppConfig:
     wake_word: str = "hey kursor"
     language_preset: str = "hinglish"
     caption_mode: bool = False
+    optical_theme: str = "crimson_cloud"
+    motion_intensity: int = 2
+    reduced_motion: bool = False
+    presence_mode: str = "active"
+    excluded_apps: tuple[str, ...] = DEFAULT_EXCLUDED_APPS
+    sfx_enabled: bool = True
+    sfx_volume: float = 0.45
+    master_volume: float = 1.0
+    quiet_startup: bool = False
 
     def to_env_dict(self) -> dict[str, str]:
         """Serialize GUI-editable settings to .env key/value strings."""
@@ -154,6 +174,15 @@ class AppConfig:
             "WAKE_WORD": self.wake_word,
             "LANGUAGE_PRESET": self.language_preset,
             "CAPTION_MODE": "true" if self.caption_mode else "false",
+            "OPTICAL_THEME": self.optical_theme,
+            "MOTION_INTENSITY": str(self.motion_intensity),
+            "REDUCED_MOTION": "true" if self.reduced_motion else "false",
+            "PRESENCE_MODE": self.presence_mode,
+            "EXCLUDED_APPS": ",".join(self.excluded_apps),
+            "SFX_ENABLED": "true" if self.sfx_enabled else "false",
+            "SFX_VOLUME": f"{self.sfx_volume:.2f}",
+            "MASTER_VOLUME": f"{self.master_volume:.2f}",
+            "QUIET_STARTUP": "true" if self.quiet_startup else "false",
         }
 
     @classmethod
@@ -190,6 +219,24 @@ class AppConfig:
         ).strip().lower()
         if resolved_mode not in LISTEN_MODES:
             resolved_mode = "always"
+        resolved_theme = os.getenv("OPTICAL_THEME", "crimson_cloud").strip().lower()
+        if resolved_theme not in OPTICAL_THEMES:
+            resolved_theme = "crimson_cloud"
+        resolved_presence = os.getenv("PRESENCE_MODE", "active").strip().lower()
+        if resolved_presence not in PRESENCE_MODES:
+            resolved_presence = "active"
+        try:
+            motion_lvl = max(1, min(4, int(os.getenv("MOTION_INTENSITY", "2"))))
+        except ValueError:
+            motion_lvl = 2
+        try:
+            sfx_vol = max(0.0, min(1.0, float(os.getenv("SFX_VOLUME", "0.45"))))
+        except ValueError:
+            sfx_vol = 0.45
+        try:
+            master_vol = max(0.0, min(1.0, float(os.getenv("MASTER_VOLUME", "1.0"))))
+        except ValueError:
+            master_vol = 1.0
         return cls(
             api_key=api_key,
             live_model=os.getenv("GEMINI_LIVE_MODEL", "gemini-4-live").strip(),
@@ -247,6 +294,15 @@ class AppConfig:
                 if caption_mode is not None
                 else _env_bool("CAPTION_MODE", False)
             ),
+            optical_theme=resolved_theme,
+            motion_intensity=motion_lvl,
+            reduced_motion=_env_bool("REDUCED_MOTION", False),
+            presence_mode=resolved_presence,
+            excluded_apps=_parse_csv_tuple(os.getenv("EXCLUDED_APPS"), DEFAULT_EXCLUDED_APPS),
+            sfx_enabled=_env_bool("SFX_ENABLED", True),
+            sfx_volume=sfx_vol,
+            master_volume=master_vol,
+            quiet_startup=_env_bool("QUIET_STARTUP", False),
         )
 
     @classmethod
@@ -294,6 +350,24 @@ class AppConfig:
         resolved_mode = _get("LISTEN_MODE", base.listen_mode).lower()
         if resolved_mode not in LISTEN_MODES:
             resolved_mode = "always"
+        resolved_theme = _get("OPTICAL_THEME", base.optical_theme).lower()
+        if resolved_theme not in OPTICAL_THEMES:
+            resolved_theme = "crimson_cloud"
+        resolved_presence = _get("PRESENCE_MODE", base.presence_mode).lower()
+        if resolved_presence not in PRESENCE_MODES:
+            resolved_presence = "active"
+        try:
+            motion_lvl = max(1, min(4, int(_get("MOTION_INTENSITY", str(base.motion_intensity)))))
+        except ValueError:
+            motion_lvl = base.motion_intensity
+        try:
+            sfx_vol = max(0.0, min(1.0, float(_get("SFX_VOLUME", f"{base.sfx_volume:.2f}"))))
+        except ValueError:
+            sfx_vol = base.sfx_volume
+        try:
+            master_vol = max(0.0, min(1.0, float(_get("MASTER_VOLUME", f"{base.master_volume:.2f}"))))
+        except ValueError:
+            master_vol = base.master_volume
         return cls(
             api_key=api_key,
             live_model=_get("GEMINI_LIVE_MODEL", base.live_model),
@@ -318,4 +392,13 @@ class AppConfig:
             wake_word=_get("WAKE_WORD", base.wake_word).lower(),
             language_preset=resolved_lang,
             caption_mode=_get_bool("CAPTION_MODE", base.caption_mode),
+            optical_theme=resolved_theme,
+            motion_intensity=motion_lvl,
+            reduced_motion=_get_bool("REDUCED_MOTION", base.reduced_motion),
+            presence_mode=resolved_presence,
+            excluded_apps=_parse_csv_tuple(env.get("EXCLUDED_APPS"), base.excluded_apps),
+            sfx_enabled=_get_bool("SFX_ENABLED", base.sfx_enabled),
+            sfx_volume=sfx_vol,
+            master_volume=master_vol,
+            quiet_startup=_get_bool("QUIET_STARTUP", base.quiet_startup),
         )
