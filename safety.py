@@ -43,10 +43,12 @@ class SafetyController:
         confirm_destructive: bool = True,
         on_abort: Callable[[], None] | None = None,
         ptt_hotkey: str = "f8",
+        gui_confirm_callback: Callable[[str], bool] | None = None,
     ) -> None:
         self.confirm_destructive = confirm_destructive
         self.on_abort = on_abort
         self.ptt_hotkey = (ptt_hotkey or "f8").strip().lower()
+        self.gui_confirm_callback = gui_confirm_callback
         self.abort_event = threading.Event()
         self.ptt_held = threading.Event()
         self._listener: keyboard.Listener | None = None
@@ -94,11 +96,16 @@ class SafetyController:
         self.abort_event.clear()
 
     def confirm_action(self, summary: str) -> bool:
-        """Prompt in the console before running a potentially destructive action."""
+        """Prompt via GUI approval dialog (windowless) or console before destructive actions."""
         if self.abort_event.is_set():
             return False
         if not self.confirm_destructive:
             return True
+        if self.gui_confirm_callback is not None:
+            try:
+                return bool(self.gui_confirm_callback(summary))
+            except Exception:
+                return False
         if sys.stdin is None or getattr(sys.stdin, "closed", True):
             return False
         try:
