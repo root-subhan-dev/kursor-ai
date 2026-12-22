@@ -46,8 +46,14 @@ from PySide6.QtWidgets import (
 )
 
 import win32_input
-from config import AppConfig, save_env_settings
+from config import (
+    OPTICAL_THEMES,
+    PRESENCE_MODES,
+    AppConfig,
+    save_env_settings,
+)
 from cursor_skin import ASSETS_DIR, CursorSkinManager, ensure_kursor_assets
+from optical_core import OpticalCoreState, paint_optical_core
 
 
 class LiveOverlayHUD:
@@ -88,6 +94,24 @@ class LiveOverlayHUD:
         if not self._closed.is_set():
             self._queue.put(("caption", (role, str(text))))
 
+    def trigger_optical_mode(self, mode: str, *, reason: str = "user_command") -> None:
+        if not self._closed.is_set():
+            self._queue.put(("optical", (str(mode), str(reason))))
+
+    def set_presence_mode(self, mode: str) -> None:
+        if not self._closed.is_set():
+            self._queue.put(("presence", str(mode)))
+
+    def request_confirmation(self, summary: str, *, timeout: float = 30.0) -> bool:
+        """Thread-safe GUI approval prompt so windowless KursorAI.exe confirms risky actions."""
+        if self._closed.is_set():
+            return False
+        done = threading.Event()
+        holder = [False]
+        self._queue.put(("confirm", (str(summary), done, holder)))
+        done.wait(timeout=timeout)
+        return bool(holder[0])
+
     def drain_events(self) -> list[tuple[str, object]]:
         items: list[tuple[str, object]] = []
         while True:
@@ -110,6 +134,18 @@ class KursorOrbWidget(QWidget):
         self.setFixedSize(46, 46)
         self._phase = 0.0
         self._mode = "listening"  # listening | running | paused
+        self._optical_theme = "crimson_cloud"
+        self._awaken_blend = 0.0
+        self._reveal_progress = 1.0
+
+    def set_mode(self, mode: str) -> None:
+        self._mode = mode
+
+    def set_optical_state(self, theme: str, *, awaken_blend: float = 0.0, reveal_progress: float = 1.0) -> None:
+        self._optical_theme = theme if theme in OPTICAL_THEMES else "crimson_cloud"
+        self._awaken_blend = float(awaken_blend)
+        self._reveal_progress = float(reveal_progress)
+        self.update()
 
     def set_mode(self, mode: str) -> None:
         self._mode = mode
@@ -171,6 +207,22 @@ class KursorOrbWidget(QWidget):
 
         cx, cy = self.width() / 2.0, self.height() / 2.0
         pulse = 0.5 + 0.5 * math.sin(self._phase)
+
+        if self._optical_theme in {"six_eyes", "azure_core"}:
+            if self._mode == "paused":
+                painter.setOpacity(0.55)
+            paint_optical_core(
+                painter,
+                cx,
+                cy,
+                16.8 + 0.9 * pulse,
+                theme=self._optical_theme,
+                awaken_blend=self._awaken_blend,
+                reveal_progress=self._reveal_progress,
+                phase=self._phase,
+                show_blindfold=False,
+            )
+            return
 
         if self._mode == "paused":
             glow_alpha = 45
@@ -907,6 +959,135 @@ class CaptionOverlay(QWidget):
             self.hide()
 
 
+class SixEyesRevealOverlay(QWidget):
+    """Click-through centered Gojo Six Eyes / Azure Core reveal overlay (blindfold-lift animation)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("KursorAI Optical Core")
+        self.setWindowFlags(
+            Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowTransparentForInput
+        )
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.resize(260, 220)
+        self._state = OpticalCoreState(theme="six_eyes")
+        self._phase = 0.0
+        self._auto_hide_at = 0.0
+        self._label = ""
+
+    def play_awaken(
+        self,
+        *,
+        theme: str = "six_eyes",
+        reason: str = "user_command",
+        motion_intensity: int = 2,
+        reduced_motion: bool = False,
+        hold_seconds: float = 1.9,
+    ) -> None:
+        self._state.theme = theme if theme in {"six_eyes", "azure_core"} else "six_eyes"
+        self._state.motion_intensity = max(1, min(4, int(motion_intensity)))
+        self._state.reduced_motion = bool(reduced_motion)
+        self._state.reveal_progress = 0.0 if not reduced_motion else 1.0
+        self._state.awaken_blend = 0.0 if not reduced_motion else 1.0
+        self._state.trigger_awaken(reason=reason)
+        self._label = (
+            "SIX EYES · AWAKENED"
+            if self._state.theme == "six_eyes"
+            else "AZURE CORE · DEEP MODE"
+        )
+        if reason == "deep_reasoning":
+            self._label += "  (Hydrogen)"
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            geo = screen.availableGeometry()
+            self.move(
+                geo.x() + (geo.width() - self.width()) // 2,
+                geo.y() + int(geo.height() * 0.22),
+            )
+        self._auto_hide_at = time.monotonic() + (0.8 if reduced_motion else hold_seconds)
+        self.show()
+        self.update()
+
+    def dismiss(self) -> None:
+        self._state.trigger_standard()
+        self._auto_hide_at = 0.0
+        self.hide()
+
+    def tick(self, phase: float) -> None:
+        if not self.isVisible():
+            return
+        self._phase = phase
+        self._state.step()
+        if self._auto_hide_at > 0.0 and time.monotonic() >= self._auto_hide_at:
+            self.hide()
+            self._auto_hide_at = 0.0
+            return
+        self.update()
+
+    def paintEvent(self, _event) -> None:  # type: ignore[override]
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        cx, cy = self.width() / 2.0, self.height() / 2.0 - 10.0
+        paint_optical_core(
+            painter,
+            cx,
+            cy,
+            64.0,
+            theme=self._state.theme,
+            awaken_blend=self._state.awaken_blend,
+            reveal_progress=self._state.reveal_progress,
+            phase=self._phase,
+            show_blindfold=True,
+        )
+        if self._label:
+            painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
+            painter.setPen(QColor(224, 242, 254, int(230 * max(0.35, self._state.reveal_progress))))
+            painter.drawText(
+                QRectF(0, self.height() - 32, self.width(), 24),
+                Qt.AlignmentFlag.AlignCenter,
+                self._label,
+            )
+
+
+def show_confirmation_dialog(summary: str, parent: QWidget | None = None) -> bool:
+    """Modal dark-glass approval dialog for destructive/sensitive actions in windowless mode."""
+    dlg = QDialog(parent)
+    dlg.setWindowTitle("KursorAI — Action Approval")
+    dlg.setFixedWidth(440)
+    dlg.setStyleSheet(
+        "QDialog { background: #100509; color: #FFF1F2; }"
+        "QLabel { color: #FECDD3; font-family: 'Segoe UI'; }"
+        "QPushButton { background: #2A0E17; color: #FFE4E6; border: 1px solid #FB7185; "
+        "  border-radius: 8px; padding: 7px 16px; font-weight: bold; }"
+        "QPushButton#allowBtn { background: #E11D48; color: #FFFFFF; }"
+    )
+    lay = QVBoxLayout(dlg)
+    lay.setContentsMargins(18, 16, 18, 16)
+    lay.setSpacing(12)
+    head = QLabel("Allow this action?")
+    head.setFont(QFont("Segoe UI", 12, QFont.Weight.Bold))
+    head.setStyleSheet("color: #FDA4AF;")
+    lay.addWidget(head)
+    body = QLabel(summary)
+    body.setWordWrap(True)
+    lay.addWidget(body)
+    row = QHBoxLayout()
+    row.addStretch(1)
+    deny_btn = QPushButton("Deny")
+    deny_btn.clicked.connect(dlg.reject)
+    allow_btn = QPushButton("Allow Once")
+    allow_btn.setObjectName("allowBtn")
+    allow_btn.clicked.connect(dlg.accept)
+    row.addWidget(deny_btn)
+    row.addWidget(allow_btn)
+    lay.addLayout(row)
+    return dlg.exec() == QDialog.DialogCode.Accepted
+
+
 class KursorSettingsDialog(QDialog):
     """Crimson dark-glass settings panel covering all README CLI flags and .env options."""
 
@@ -1095,6 +1276,49 @@ class KursorSettingsDialog(QDialog):
         form_voice.addRow("SQLite Memory:", self.clear_mem_btn)
         body.addWidget(grp_voice)
 
+        # --- Group 5: Optical Core, Presence & Tactile Audio (v1.3.0) ---
+        grp_opt = QGroupBox("Optical Core, Presence & Sound FX")
+        form_opt = QFormLayout(grp_opt)
+        form_opt.setSpacing(8)
+
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItems(["crimson_cloud", "six_eyes", "azure_core"])
+        form_opt.addRow("Optical Theme:", self.theme_combo)
+
+        self.motion_spin = QSpinBox()
+        self.motion_spin.setRange(1, 4)
+        form_opt.addRow("Motion Intensity (1-4):", self.motion_spin)
+
+        self.chk_reduced_motion = QCheckBox("Reduced motion (skip reveal animations)")
+        form_opt.addRow("", self.chk_reduced_motion)
+
+        self.chk_quiet_startup = QCheckBox("Quiet startup (jump straight to Ambient)")
+        form_opt.addRow("", self.chk_quiet_startup)
+
+        self.presence_combo = QComboBox()
+        self.presence_combo.addItems(list(PRESENCE_MODES))
+        form_opt.addRow("Presence Mode:", self.presence_combo)
+
+        self.excluded_edit = QLineEdit()
+        self.excluded_edit.setPlaceholderText("1password,bitwarden,keepass,lastpass")
+        form_opt.addRow("Excluded Apps (CSV):", self.excluded_edit)
+
+        self.chk_sfx = QCheckBox("Enable procedural tactile sound FX (muted in Quiet/Recording)")
+        form_opt.addRow("", self.chk_sfx)
+
+        self.sfx_vol_spin = QDoubleSpinBox()
+        self.sfx_vol_spin.setRange(0.0, 1.0)
+        self.sfx_vol_spin.setSingleStep(0.05)
+        self.sfx_vol_spin.setDecimals(2)
+        form_opt.addRow("SFX Volume (0-1):", self.sfx_vol_spin)
+
+        self.master_vol_spin = QDoubleSpinBox()
+        self.master_vol_spin.setRange(0.0, 1.0)
+        self.master_vol_spin.setSingleStep(0.05)
+        self.master_vol_spin.setDecimals(2)
+        form_opt.addRow("Master Volume (0-1):", self.master_vol_spin)
+        body.addWidget(grp_opt)
+
         scroll.setWidget(container)
         root.addWidget(scroll, stretch=1)
 
@@ -1164,6 +1388,17 @@ class KursorSettingsDialog(QDialog):
         self.wake_word_edit.setText(cfg.wake_word)
         l_idx = self.lang_combo.findText((cfg.language_preset or "hinglish").lower())
         self.lang_combo.setCurrentIndex(l_idx if l_idx >= 0 else 0)
+        t_idx = self.theme_combo.findText((cfg.optical_theme or "crimson_cloud").lower())
+        self.theme_combo.setCurrentIndex(t_idx if t_idx >= 0 else 0)
+        self.motion_spin.setValue(int(cfg.motion_intensity))
+        self.chk_reduced_motion.setChecked(bool(cfg.reduced_motion))
+        self.chk_quiet_startup.setChecked(bool(cfg.quiet_startup))
+        p_idx = self.presence_combo.findText((cfg.presence_mode or "active").lower())
+        self.presence_combo.setCurrentIndex(p_idx if p_idx >= 0 else 0)
+        self.excluded_edit.setText(",".join(cfg.excluded_apps))
+        self.chk_sfx.setChecked(bool(cfg.sfx_enabled))
+        self.sfx_vol_spin.setValue(float(cfg.sfx_volume))
+        self.master_vol_spin.setValue(float(cfg.master_volume))
 
     def _on_check_updates(self) -> None:
         from updater import check_for_updates
@@ -1213,6 +1448,17 @@ class KursorSettingsDialog(QDialog):
             "WAKE_WORD": self.wake_word_edit.text().strip().lower() or "hey kursor",
             "LANGUAGE_PRESET": self.lang_combo.currentText().strip().lower() or "hinglish",
             "CAPTION_MODE": "true" if self.chk_caption.isChecked() else "false",
+            "OPTICAL_THEME": self.theme_combo.currentText().strip().lower() or "crimson_cloud",
+            "MOTION_INTENSITY": str(self.motion_spin.value()),
+            "REDUCED_MOTION": "true" if self.chk_reduced_motion.isChecked() else "false",
+            "QUIET_STARTUP": "true" if self.chk_quiet_startup.isChecked() else "false",
+            "PRESENCE_MODE": self.presence_combo.currentText().strip().lower() or "active",
+            "EXCLUDED_APPS": ",".join(
+                p.strip().lower() for p in self.excluded_edit.text().split(",") if p.strip()
+            ),
+            "SFX_ENABLED": "true" if self.chk_sfx.isChecked() else "false",
+            "SFX_VOLUME": f"{self.sfx_vol_spin.value():.2f}",
+            "MASTER_VOLUME": f"{self.master_vol_spin.value():.2f}",
         }
 
 
@@ -1483,6 +1729,12 @@ def run_kursor_desktop_app(
     caption_overlay = CaptionOverlay()
     caption_enabled = [bool(config.caption_mode) if config is not None else False]
     caption_overlay.set_enabled(caption_enabled[0])
+    six_eyes_overlay = SixEyesRevealOverlay()
+    optical_state = OpticalCoreState(
+        theme=config.optical_theme if config is not None else "crimson_cloud",
+        motion_intensity=config.motion_intensity if config is not None else 2,
+        reduced_motion=config.reduced_motion if config is not None else False,
+    )
     edge_glow.hide()
     cursor_aura.set_enabled_aura(False)
 
@@ -1543,6 +1795,14 @@ def run_kursor_desktop_app(
         want_caption = updates.get("CAPTION_MODE", "false") == "true"
         caption_enabled[0] = want_caption
         caption_overlay.set_enabled(want_caption)
+        optical_state.theme = updates.get("OPTICAL_THEME", "crimson_cloud")
+        optical_state.motion_intensity = max(1, min(4, int(updates.get("MOTION_INTENSITY", "2"))))
+        optical_state.reduced_motion = updates.get("REDUCED_MOTION", "false") == "true"
+        pill.orb.set_optical_state(
+            optical_state.theme,
+            awaken_blend=optical_state.awaken_blend,
+            reveal_progress=1.0,
+        )
         if dlg.wants_restart and on_restart is not None:
             stop_requested[0] = True
             if hud.on_stop is not None:
@@ -1559,6 +1819,7 @@ def run_kursor_desktop_app(
         on_stop=_handle_stop,
         on_open_settings=_handle_open_settings,
     )
+    pill.orb.set_optical_state(optical_state.theme, awaken_blend=0.0, reveal_progress=1.0)
     pill.set_cursor_visual(cursor_state[0])
     pill.setWindowOpacity(0.0)
     pill.show()
@@ -1604,6 +1865,34 @@ def run_kursor_desktop_app(
         save_env_settings({"CAPTION_MODE": "true" if caption_enabled[0] else "false"})
         hud.append(f"\n[Captions] {'ON' if caption_enabled[0] else 'OFF'}")
 
+    def _handle_awaken_toggle() -> None:
+        target = "standard" if optical_state.mode == "awakened" else "awakened"
+        if target == "awakened":
+            optical_state.trigger_awaken(reason="user_command")
+            overlay_theme = optical_state.theme if optical_state.theme in {"six_eyes", "azure_core"} else "six_eyes"
+            six_eyes_overlay.play_awaken(
+                theme=overlay_theme,
+                reason="user_command",
+                motion_intensity=optical_state.motion_intensity,
+                reduced_motion=optical_state.reduced_motion,
+            )
+            pill.orb.set_optical_state(overlay_theme, awaken_blend=1.0, reveal_progress=1.0)
+        else:
+            optical_state.trigger_standard()
+            six_eyes_overlay.dismiss()
+            pill.orb.set_optical_state(optical_state.theme, awaken_blend=0.0, reveal_progress=1.0)
+
+    presence_menu = menu.addMenu("Presence Mode")
+    for pm in PRESENCE_MODES:
+        p_act = QAction(pm.title(), presence_menu)
+        p_act.triggered.connect(lambda _checked=False, m=pm: (
+            hud.set_presence_mode(m),
+            save_env_settings({"PRESENCE_MODE": m}),
+        ))
+        presence_menu.addAction(p_act)
+
+    act_awaken = QAction("Awaken / Standard Six Eyes", menu)
+    act_awaken.triggered.connect(_handle_awaken_toggle)
     act_toggle_cursor = QAction("Toggle Rounded Cursor Skin", menu)
     act_toggle_cursor.triggered.connect(_handle_toggle_cursor)
     act_toggle_captions = QAction("Toggle Live Captions (CC)", menu)
@@ -1614,7 +1903,7 @@ def run_kursor_desktop_app(
     act_pause.triggered.connect(_handle_toggle_pause)
     act_quit = QAction("Quit KursorAI", menu)
     act_quit.triggered.connect(_handle_stop)
-    for act in (act_toggle_pill, act_toggle_cursor, act_toggle_captions, act_settings, act_pause, act_quit):
+    for act in (act_toggle_pill, act_awaken, act_toggle_cursor, act_toggle_captions, act_settings, act_pause, act_quit):
         menu.addAction(act)
     tray.setContextMenu(menu)
     tray.show()
@@ -1682,7 +1971,40 @@ def run_kursor_desktop_app(
                 target_flash.flash_at(int(payload[0]), int(payload[1]))
             elif kind == "caption" and isinstance(payload, tuple):
                 caption_overlay.show_caption(str(payload[1]), role=str(payload[0]))
+            elif kind == "optical" and isinstance(payload, tuple):
+                omode, oreason = str(payload[0]), str(payload[1])
+                if omode == "awakened":
+                    optical_state.trigger_awaken(reason=oreason)
+                    ov_theme = optical_state.theme if optical_state.theme in {"six_eyes", "azure_core"} else "six_eyes"
+                    six_eyes_overlay.play_awaken(
+                        theme=ov_theme,
+                        reason=oreason,
+                        motion_intensity=optical_state.motion_intensity,
+                        reduced_motion=optical_state.reduced_motion,
+                    )
+                    pill.orb.set_optical_state(ov_theme, awaken_blend=1.0, reveal_progress=1.0)
+                else:
+                    optical_state.trigger_standard()
+                    six_eyes_overlay.dismiss()
+                    pill.orb.set_optical_state(optical_state.theme, awaken_blend=0.0, reveal_progress=1.0)
+            elif kind == "presence":
+                pm = str(payload).lower()
+                if pm in {"quiet", "dnd", "recording", "meeting"}:
+                    pill.set_status_text(f"Mode: {pm.title()}", "paused")
+                else:
+                    pill.set_status_text("Listening" if pm == "active" else f"Mode: {pm.title()}", "listening")
+            elif kind == "confirm" and isinstance(payload, tuple):
+                summary, done_ev, holder = payload
+                holder[0] = show_confirmation_dialog(str(summary), parent=pill)
+                done_ev.set()
 
+        if optical_state.step():
+            pill.orb.set_optical_state(
+                optical_state.theme if optical_state.theme != "crimson_cloud" or optical_state.mode == "standard" else "six_eyes",
+                awaken_blend=optical_state.awaken_blend,
+                reveal_progress=1.0,
+            )
+        six_eyes_overlay.tick(phase[0])
         target_flash.tick()
         caption_overlay.tick()
 
