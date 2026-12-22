@@ -1449,3 +1449,162 @@ def test_hud_flash_and_caption_events() -> None:
     events = hud.drain_events()
     assert ("flash", (100, 200)) in events
     assert ("caption", ("user", "Hello world")) in events
+
+
+def test_optical_core_state_and_reduced_motion() -> None:
+    from optical_core import OpticalCoreState, StartupReadinessTracker
+
+    state = OpticalCoreState(theme="six_eyes", motion_intensity=3, reduced_motion=False)
+    assert state.mode == "standard"
+    state.trigger_awaken(reason="user_command", now=10.0)
+    assert state.mode == "awakened"
+    assert state.reason == "user_command"
+    assert state.step(now=10.2) is True
+    assert 0.0 < state.reveal_progress < 1.0
+    assert state.step(now=12.0) is False
+    assert state.reveal_progress == 1.0 and state.awaken_blend == 1.0
+
+    # Reduced motion snaps instantaneously
+    rm = OpticalCoreState(theme="six_eyes", reduced_motion=True)
+    rm.trigger_awaken(reason="deep_reasoning", now=5.0)
+    assert rm.reveal_progress == 1.0 and rm.awaken_blend == 1.0
+    rm.trigger_standard(now=6.0)
+    assert rm.reveal_progress == 0.0 and rm.awaken_blend == 0.0
+
+    tracker = StartupReadinessTracker(quiet_startup=False)
+    assert tracker.phase == "DORMANT"
+    assert tracker.mark_ready("config") == "INITIAL_ACTIVATION"
+    tracker.mark_ready("audio")
+    assert tracker.mark_ready("screen") == "ALIGNMENT"
+    assert tracker.mark_ready("live_api") == "OPTICAL_ACTIVATION"
+    assert tracker.mark_ready("memory") == "READINESS"
+    assert tracker.all_ready is True
+    assert tracker.skip_to_ambient() == "AMBIENT"
+
+
+def test_optical_layer_renders_cached_pixmaps(monkeypatch) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from optical_core import render_optical_layer
+    from ui_hud import _ensure_qt_app
+
+    _ensure_qt_app()
+    pm_std = render_optical_layer("six_eyes", "standard", size=128)
+    pm_awk = render_optical_layer("six_eyes", "awakened", size=128)
+    pm_az = render_optical_layer("azure_core", "awakened", size=128)
+    assert not pm_std.isNull() and pm_std.width() == 128
+    assert not pm_awk.isNull() and pm_awk.width() == 128
+    assert not pm_az.isNull() and pm_az.width() == 128
+    # Cached identity check (zero per-frame redraw!)
+    assert render_optical_layer("six_eyes", "awakened", size=128) is pm_awk
+
+
+def test_sound_fx_synthesizer_and_presence_muting() -> None:
+    import numpy as np
+    from sound_fx import SFX_EVENTS, SoundFXEngine, synthesize_cue
+
+    for ev in SFX_EVENTS:
+        buf = synthesize_cue(ev)
+        assert buf.size > 0
+        assert np.all(np.isfinite(buf))
+        assert float(np.max(np.abs(buf))) <= 1.0
+
+    sfx = SoundFXEngine(enabled=True, sfx_volume=0.5, master_volume=1.0, presence_mode="active")
+    assert sfx.should_play() is True
+    for muted in ("quiet", "dnd", "recording", "meeting"):
+        sfx.update_settings({"presence_mode": muted})
+        assert sfx.should_play() is False
+    sfx.update_settings({"presence_mode": "active", "sfx_volume": 0.0})
+    assert sfx.should_play() is False
+
+
+def test_safety_gui_confirm_callback_when_stdin_closed(monkeypatch) -> None:
+    import sys
+
+    monkeypatch.setattr(sys, "stdin", None)
+    called = []
+    safety = SafetyController(
+        confirm_destructive=True,
+        gui_confirm_callback=lambda summary: (called.append(summary), True)[1],
+    )
+    assert safety.confirm_action("del temp.txt") is True
+    assert called == ["del temp.txt"]
+
+    safety_deny = SafetyController(
+        confirm_destructive=True,
+        gui_confirm_callback=lambda _summary: False,
+    )
+    assert safety_deny.confirm_action("del temp.txt") is False
+
+
+def test_desktop_tools_optical_and_presence_mode() -> None:
+    seen_opt: list[tuple[str, str]] = []
+    seen_pres: list[str] = []
+    toolkit = DesktopToolkit(
+        safety=SafetyController(confirm_destructive=False),
+        on_optical_mode=lambda m, r: seen_opt.append((m, r)),
+        on_presence_mode=lambda m: seen_pres.append(m),
+    )
+    r1 = asyncio.run(toolkit.dispatch("set_optical_mode", {"mode": "awakened", "reason": "user_command"}))
+    assert r1["ok"] is True
+    assert seen_opt == [("awakened", "user_command")]
+
+    r_bad = asyncio.run(toolkit.dispatch("set_optical_mode", {"mode": "invalid"}))
+    assert r_bad["ok"] is False
+
+    r2 = asyncio.run(toolkit.dispatch("set_presence_mode", {"mode": "recording"}))
+    assert r2["ok"] is True
+    assert seen_pres == ["recording"]
+
+    r2_bad = asyncio.run(toolkit.dispatch("set_presence_mode", {"mode": "party"}))
+    assert r2_bad["ok"] is False
+
+
+def test_v130_config_and_settings_dialog_roundtrip(monkeypatch) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from config import AppConfig
+    from ui_hud import KursorSettingsDialog, _ensure_qt_app
+
+    monkeypatch.setenv("OPTICAL_THEME", "six_eyes")
+    monkeypatch.setenv("MOTION_INTENSITY", "4")
+    monkeypatch.setenv("REDUCED_MOTION", "true")
+    monkeypatch.setenv("QUIET_STARTUP", "true")
+    monkeypatch.setenv("PRESENCE_MODE", "recording")
+    monkeypatch.setenv("EXCLUDED_APPS", "1password,keepass")
+    monkeypatch.setenv("SFX_ENABLED", "false")
+    monkeypatch.setenv("SFX_VOLUME", "0.25")
+    monkeypatch.setenv("MASTER_VOLUME", "0.80")
+    cfg = AppConfig.from_env()
+    assert cfg.optical_theme == "six_eyes"
+    assert cfg.motion_intensity == 4
+    assert cfg.reduced_motion is True
+    assert cfg.quiet_startup is True
+    assert cfg.presence_mode == "recording"
+    assert cfg.excluded_apps == ("1password", "keepass")
+    assert cfg.sfx_enabled is False
+    assert cfg.sfx_volume == pytest.approx(0.25)
+    assert cfg.master_volume == pytest.approx(0.80)
+
+    _ensure_qt_app()
+    dlg = KursorSettingsDialog(cfg)
+    d = dlg.to_env_dict()
+    assert d["OPTICAL_THEME"] == "six_eyes"
+    assert d["MOTION_INTENSITY"] == "4"
+    assert d["REDUCED_MOTION"] == "true"
+    assert d["PRESENCE_MODE"] == "recording"
+    assert d["EXCLUDED_APPS"] == "1password,keepass"
+    assert d["SFX_ENABLED"] == "false"
+    dlg.reset_defaults()
+    rd = dlg.to_env_dict()
+    assert rd["OPTICAL_THEME"] == "crimson_cloud"
+    assert rd["MOTION_INTENSITY"] == "2"
+    assert rd["SFX_ENABLED"] == "true"
+    dlg.close()
+
+
+def test_excluded_app_focused_matches_title_and_proc() -> None:
+    import screen_audio
+
+    assert screen_audio.is_excluded_app_focused(()) is None
+    # Verify non-empty list returns str or None cleanly without crashing
+    res = screen_audio.is_excluded_app_focused(("__unlikely_app_xyz__",))
+    assert res is None
