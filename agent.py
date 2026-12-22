@@ -15,7 +15,8 @@ import numpy as np
 from google import genai
 from google.genai import types
 
-from config import LANGUAGE_INSTRUCTIONS, AppConfig
+from config import LANGUAGE_INSTRUCTIONS, MUTED_PRESENCE_MODES, PRESENCE_MODES, AppConfig
+from optical_core import StartupReadinessTracker
 from screen_audio import (
     _CAPTURE_EXECUTOR,
     AudioDuplex,
@@ -23,9 +24,11 @@ from screen_audio import (
     MonitorTile,
     capture_screen_jpeg,
     get_all_monitors,
+    is_excluded_app_focused,
 )
 from desktop_tools import DesktopToolkit, get_live_tool_declarations
 from safety import SafetyController
+from sound_fx import SoundFXEngine
 from ui_hud import LiveOverlayHUD
 
 _LOG_PATH = Path(__file__).resolve().parent / "logs" / "kursor.log"
@@ -194,6 +197,27 @@ class KursorAIAgent:
         self._last_monitors: list[MonitorInfo] = []
         self._last_tiles: tuple[MonitorTile, ...] = ()
         self._wake_active_until: float = 0.0
+        self._presence_mode: str = config.presence_mode if config.presence_mode in PRESENCE_MODES else "active"
+        self.sfx = SoundFXEngine(
+            enabled=config.sfx_enabled,
+            sfx_volume=config.sfx_volume,
+            master_volume=config.master_volume,
+            presence_mode=self._presence_mode,
+        )
+        self.readiness = StartupReadinessTracker(quiet_startup=config.quiet_startup)
+        self.readiness.mark_ready("config", True)
+        self.readiness.mark_ready("memory", True)
+        self.hud: LiveOverlayHUD | None = (
+            LiveOverlayHUD(
+                on_stop=lambda: self.safety.trigger_abort("HUD Stop clicked"),
+                on_prompt=self.submit_prompt,
+                on_toggle_pause=self.set_paused,
+            )
+            if config.enable_hud
+            else None
+        )
+        if self.hud is not None:
+            self.safety.gui_confirm_callback = self.hud.request_confirmation
         self.toolkit = DesktopToolkit(
             safety=self.safety,
             client=self.client,
@@ -205,6 +229,8 @@ class KursorAIAgent:
             on_target_flash=lambda x, y: (
                 self.hud.trigger_target_flash(x, y) if self.hud is not None else None
             ),
+            on_optical_mode=self.set_optical_mode,
+            on_presence_mode=self.set_presence_mode,
         )
         self._resumption_handle: str | None = None
         self._active_tasks: set[asyncio.Task[None]] = set()
@@ -212,15 +238,30 @@ class KursorAIAgent:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._ui_prompt_queue: asyncio.Queue[str] | None = None
         self._paused = False
-        self.hud: LiveOverlayHUD | None = (
-            LiveOverlayHUD(
-                on_stop=lambda: self.safety.trigger_abort("HUD Stop clicked"),
-                on_prompt=self.submit_prompt,
-                on_toggle_pause=self.set_paused,
-            )
-            if config.enable_hud
-            else None
-        )
+
+    def set_optical_mode(self, mode: str, reason: str = "user_command") -> None:
+        """Honest on-demand optical state transition (Six Eyes / Azure Core)."""
+        cleaned = (mode or "standard").strip().lower()
+        if cleaned == "awakened":
+            self.sfx.play("six_eyes_awaken")
+        else:
+            self.sfx.play("dismiss")
+        if self.hud is not None:
+            self.hud.trigger_optical_mode(cleaned, reason=reason)
+
+    def set_presence_mode(self, mode: str) -> None:
+        """Switch presence mode to mute speech/SFX or block screen observation cleanly."""
+        cleaned = (mode or "active").strip().lower()
+        if cleaned not in PRESENCE_MODES:
+            return
+        self._presence_mode = cleaned
+        self.sfx.update_settings({"presence_mode": cleaned})
+        if cleaned in MUTED_PRESENCE_MODES:
+            self.audio.clear_playback()
+        if self.hud is not None:
+            self.hud.set_presence_mode(cleaned)
+            self.hud.set_status(f"Mode: {cleaned.title()}" if cleaned != "active" else "Listening")
+        self._log(f"\n[Presence] Switched mode -> {cleaned}")
 
     def submit_prompt(self, text: str) -> None:
         """Thread-safe submission of a text prompt from the desktop UI pill."""
@@ -524,6 +565,13 @@ class KursorAIAgent:
                 await asyncio.sleep(0.5)
 
     async def _send_screen_frame(self, session: Any, *, force: bool = False) -> Any:
+        if self._presence_mode == "privacy":
+            return None
+        excluded = is_excluded_app_focused(self.config.excluded_apps)
+        if excluded:
+            if self.hud is not None:
+                self.hud.set_status(f"Privacy shield ({excluded})")
+            return None
         loop = asyncio.get_running_loop()
         frame = await loop.run_in_executor(
             _CAPTURE_EXECUTOR,
@@ -642,9 +690,23 @@ class KursorAIAgent:
             for call in function_calls:
                 if self.hud is not None:
                     self.hud.set_status(f"Running: {call.name}")
+                is_deep = call.name == "delegate_heavy_task"
+                if is_deep:
+                    self.sfx.play("route_deep")
+                    if self.hud is not None and self.config.optical_theme != "crimson_cloud":
+                        self.hud.trigger_optical_mode("awakened", reason="deep_reasoning")
+                else:
+                    self.sfx.play("task_start")
                 self._log(f"\n[Action] {call.name}({call.args})")
                 result = await self.toolkit.dispatch(call.name, dict(call.args or {}))
                 self._log(f"[Result] {call.name} -> {result}")
+                if is_deep and self.hud is not None and self.config.optical_theme != "crimson_cloud":
+                    self.hud.trigger_optical_mode("standard", reason="")
+                if result.get("ok"):
+                    if call.name not in {"set_optical_mode", "set_presence_mode"}:
+                        self.sfx.play("verified_ok")
+                else:
+                    self.sfx.play("error")
                 if result.get("ok") and call.name in ui_tools:
                     mutated_ui = True
                 if self.hud is not None and result.get("ok"):
@@ -712,11 +774,13 @@ class KursorAIAgent:
                         if self.hud is not None and out_txt.strip():
                             self.hud.set_caption(out_txt.strip(), role="ai")
                     if not self.config.text_only and content.model_turn:
+                        muted_presence = self._presence_mode in MUTED_PRESENCE_MODES
                         for part in content.model_turn.parts:
                             if part.inline_data and part.inline_data.data:
-                                if self.hud is not None and not self._paused:
-                                    self.hud.set_status("Speaking")
-                                self.audio.play_pcm(part.inline_data.data)
+                                if not muted_presence:
+                                    if self.hud is not None and not self._paused:
+                                        self.hud.set_status("Speaking")
+                                    self.audio.play_pcm(part.inline_data.data)
                     if getattr(content, "turn_complete", False) and self.hud is not None and not self._paused:
                         self.hud.set_status("Listening")
 
