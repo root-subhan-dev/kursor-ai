@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 REPO_SLUG = "root-subhan-dev/kursor-ai"
 RELEASES_API_URL = f"https://api.github.com/repos/{REPO_SLUG}/releases/latest"
