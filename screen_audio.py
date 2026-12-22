@@ -149,6 +149,47 @@ def _is_input_desktop_accessible() -> bool:
         return True
 
 
+def is_excluded_app_focused(excluded_apps: tuple[str, ...] | list[str]) -> str | None:
+    """Return the matched excluded app name if the foreground window is private/excluded."""
+    terms = [t.strip().lower() for t in (excluded_apps or ()) if t and t.strip()]
+    if not terms:
+        return None
+    try:
+        import os
+
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        title = ""
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length > 0:
+            buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, buf, length + 1)
+            title = buf.value.strip().lower()
+        proc_name = ""
+        pid = ctypes.c_ulong(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value:
+            hproc = kernel32.OpenProcess(0x1000, False, int(pid.value))
+            if hproc:
+                try:
+                    pbuf = ctypes.create_unicode_buffer(512)
+                    plen = ctypes.c_ulong(512)
+                    if kernel32.QueryFullProcessImageNameW(hproc, 0, pbuf, ctypes.byref(plen)):
+                        proc_name = os.path.basename(pbuf.value).lower()
+                finally:
+                    kernel32.CloseHandle(hproc)
+        haystack = f"{title} {proc_name}"
+        for term in terms:
+            if term in haystack:
+                return term
+    except Exception:
+        return None
+    return None
+
+
 def _get_sct(cache_key: tuple[int, int, int] = (0, 0, 0)):
     """Return a reusable thread-local mss instance keyed by monitor geometry to avoid DIB churn."""
     pool = getattr(_THREAD_LOCAL, "scts", None)
