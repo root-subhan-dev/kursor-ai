@@ -13,6 +13,6 @@
   <rect x="1" y="1" width="288" height="52" rx="14" fill="url(#bg)" stroke="#FDA4AF" stroke-width="1.4" stroke-opacity="0.85"/>
   <rect x="2" y="2" width="286" height="25" rx="13" fill="url(#shine)"/>
   <path d="M36 18v12m0 0-5-5m5 5 5-5M26 35h20" stroke="#FFF1F2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="58" y="26" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" letter-spacing="0.2">Download v1.2.0 for Windows</text>
-  <text x="58" y="40" fill="#FFE4E6" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="500" opacity="0.9">KursorAI-v1.2.0-windows.zip · Free &amp; Open Source</text>
+  <text x="58" y="26" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="700" letter-spacing="0.2">Download v1.3.0 for Windows</text>
+  <text x="58" y="40" fill="#FFE4E6" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" font-weight="500" opacity="0.9">KursorAI-v1.3.0-windows.zip · Free &amp; Open Source</text>
 </svg>
